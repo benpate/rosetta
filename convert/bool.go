@@ -39,7 +39,7 @@ func BoolDefault(value any, defaultValue bool) bool {
 // All other values return the default value with Ok=false
 func BoolOk(value any, defaultValue bool) (bool, bool) {
 
-	if value == nil {
+	if isNil(value) {
 		return defaultValue, false
 	}
 

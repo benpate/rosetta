@@ -36,6 +36,11 @@ func Interface(value1 any, value2 any) (int, error) {
 		return 0, derp.Internal(location, incompatibleTypes, value1, value2)
 	}
 
+	// RULE: A nil pointer cannot be compared, because it has no receiver to call String() on
+	if isNilPointer(value1) || isNilPointer(value2) {
+		return 0, derp.Internal(location, incompatibleTypes, value1, value2)
+	}
+
 	switch v1 := value1.(type) {
 
 	case string:

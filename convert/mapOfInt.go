@@ -17,8 +17,8 @@ func MapOfInt(value any) map[string]int {
 // The boolean result value returns TRUE if successful.  FALSE otherwise
 func MapOfIntOk(value any) (map[string]int, bool) {
 
-	// NILCHECK: value cannot be nil
-	if value == nil {
+	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
+	if isNil(value) {
 		return make(map[string]int), false
 	}
 

@@ -20,8 +20,8 @@ func MapOfSliceOfString(value any) map[string][]string {
 // possible, then it returns an empty map and FALSE.
 func MapOfSliceOfStringOk(value any) (map[string][]string, bool) {
 
-	// NILCHECK: value cannot be nil
-	if value == nil {
+	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
+	if isNil(value) {
 		return make(map[string][]string), false
 	}
 

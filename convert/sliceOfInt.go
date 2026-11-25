@@ -21,8 +21,8 @@ func SliceOfInt(value any) []int {
 // It returns TRUE if the conversion was lossless, and FALSE otherwise.
 func SliceOfIntOk(value any) ([]int, bool) {
 
-	// NILCHECK: value cannot be nil
-	if value == nil {
+	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
+	if isNil(value) {
 		return make([]int, 0), false
 	}
 

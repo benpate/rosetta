@@ -39,7 +39,7 @@ func FloatDefault(value any, defaultValue float64) float64 {
 // All other values return the default value with Ok=false
 func FloatOk(value any, defaultValue float64) (float64, bool) {
 
-	if value == nil {
+	if isNil(value) {
 		return defaultValue, false
 	}
 

@@ -8,6 +8,11 @@ import (
 // SliceOfStringer (Uses Reflection)
 func IsSlice(value any) bool {
 
+	// NILCHECK: a nil value, or a nil pointer, holds nothing to look inside
+	if isNil(value) {
+		return false
+	}
+
 	// Get the obvious checks out of the way.
 	switch value.(type) {
 
@@ -47,7 +52,8 @@ func IsSlice(value any) bool {
 // SliceLength returns the length of any slice
 func SliceLength(value any) int {
 
-	if value == nil {
+	// NILCHECK: a nil value, or a nil pointer, has no length
+	if isNil(value) {
 		return 0
 	}
 

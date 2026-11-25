@@ -58,7 +58,7 @@ func IntDefault(value any, defaultValue int) int {
 // All other values return the default value with Ok=false
 func IntOk(value any, defaultValue int) (int, bool) {
 
-	if value == nil {
+	if isNil(value) {
 		return defaultValue, false
 	}
 

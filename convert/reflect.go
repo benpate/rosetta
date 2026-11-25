@@ -42,6 +42,21 @@ func Interface(value any) any {
 	return value
 }
 
+// isNil returns TRUE if the value is nil or a nil pointer, which has no receiver
+// for a getter interface to be called on.
+func isNil(value any) bool {
+
+	if value == nil {
+		return true
+	}
+
+	if reflect.TypeOf(value).Kind() != reflect.Pointer {
+		return false
+	}
+
+	return reflect.ValueOf(value).IsNil()
+}
+
 // BaseTypeOK attempts to convert a value into a base type (bool, int, float, string, slice, map).
 // The boolean result value returns TRUE if successful.  FALSE otherwise
 func BaseTypeOK(value any) (any, bool) {

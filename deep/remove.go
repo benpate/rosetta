@@ -193,6 +193,11 @@ func removeValue(value any, match Matcher, depth int) error {
 	// Values that know how to remove their own properties
 	if typed, isRemover := value.(Remover); isRemover {
 
+		// RULE: A nil pointer leads to nothing, and has no receiver to call Remove() on
+		if isNilPointer(value) {
+			return nil
+		}
+
 		// RULE: The Remover is told its depth, so that a cycle which passes through it still ends
 		return typed.Remove(depth, match)
 	}

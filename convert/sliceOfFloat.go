@@ -21,8 +21,8 @@ func SliceOfFloat(value any) []float64 {
 // It returns TRUE if the conversion was lossless, and FALSE otherwise.
 func SliceOfFloatOk(value any) ([]float64, bool) {
 
-	// NILCHECK: value cannot be nil
-	if value == nil {
+	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
+	if isNil(value) {
 		return make([]float64, 0), false
 	}
 

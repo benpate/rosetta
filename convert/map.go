@@ -6,6 +6,11 @@ import "reflect"
 // (Uses Reflection)
 func IsMap(value any) bool {
 
+	// NILCHECK: a nil value, or a nil pointer, holds nothing to look inside
+	if isNil(value) {
+		return false
+	}
+
 	// Get the obvious checks out of the way.
 	switch value.(type) {
 	case map[string]any, map[string]string, map[string][]string:

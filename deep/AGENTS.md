@@ -46,6 +46,10 @@ Agent notes for the `deep` package. See [README.md](README.md) for what the pack
 
 **A nil map or slice copies to a nil of the same type, as `maps.Clone` and `slices.Clone` do.** The simple-type cases call those two functions directly, and `copyMap`, `copySlice`, and the reflected copies guard for nil to match them.
 
+## A nil Copier or Remover pointer is never called
+
+**`copyValue` and `removeValue` check `isNilPointer` before they call `Copy` or `Remove`.** A nil pointer to a type that implements either interface with a value receiver panics when the method is called. It leads to nothing, so it copies to itself and has nothing to remove, as a nil `*sliceof.Any` does. `nilReceiver_test.go` pins both.
+
 ## Errors name the type, never the value
 
 **Every error detail goes through `typeName`.** The values here are documents that hold blind recipients, and Emissary stores every reported error. On an error, `Copy` returns the zero value of the caller's type (nil for `any`) and never a partial copy.

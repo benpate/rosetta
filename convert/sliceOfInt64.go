@@ -22,8 +22,8 @@ func SliceOfInt64(value any) []int64 {
 // It returns TRUE if the conversion was lossless, and FALSE otherwise.
 func SliceOfInt64Ok(value any) ([]int64, bool) {
 
-	// NILCHECK: value cannot be nil
-	if value == nil {
+	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
+	if isNil(value) {
 		return make([]int64, 0), false
 	}
 

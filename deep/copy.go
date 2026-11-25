@@ -3,6 +3,7 @@ package deep
 import (
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"time"
 
@@ -218,12 +219,24 @@ func copyValue(value any, depth int) (any, error) {
 	// Values that know how to copy themselves
 	if typed, isCopier := value.(Copier); isCopier {
 
+		// RULE: A nil pointer leads to nothing, and has no receiver to call Copy() on
+		if isNilPointer(value) {
+			return value, nil
+		}
+
 		// RULE: The Copier is told its depth, so that a cycle which passes through it still ends
 		return asAny(typed.Copy(depth))
 	}
 
 	// Every other map, slice, and array is copied by reflection
 	return copyReflected(value, depth)
+}
+
+// isNilPointer returns TRUE if the value is a nil pointer, which has no receiver
+// for an interface method to be called on.
+func isNilPointer(value any) bool {
+	reflected := reflect.ValueOf(value)
+	return (reflected.Kind() == reflect.Pointer) && reflected.IsNil()
 }
 
 // typeName names a value's Go type for an error detail

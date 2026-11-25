@@ -18,8 +18,8 @@ func MapOfAny(value any) map[string]any {
 // The boolean result value returns TRUE if successful.  FALSE otherwise
 func MapOfAnyOk(value any) (map[string]any, bool) {
 
-	// NILCHECK: value cannot be nil
-	if value == nil {
+	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
+	if isNil(value) {
 		return make(map[string]any), false
 	}
 

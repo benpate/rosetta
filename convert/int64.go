@@ -49,7 +49,7 @@ func Int64Default(value any, defaultValue int64) int64 {
 // All other values return the default value with Ok=false
 func Int64Ok(value any, defaultValue int64) (int64, bool) {
 
-	if value == nil {
+	if isNil(value) {
 		return defaultValue, false
 	}
 

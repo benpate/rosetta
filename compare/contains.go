@@ -11,6 +11,11 @@ import (
 // []int, []int64, and []float64 slices.  It returns TRUE if value1 contains value2
 func Contains(value1 any, value2 any) bool {
 
+	// RULE: A nil pointer contains nothing, and has no receiver to call ContainsInterface() on
+	if isNilPointer(value1) {
+		return false
+	}
+
 	switch value1 := value1.(type) {
 
 	case ContainsInterfacer:

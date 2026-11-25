@@ -49,7 +49,7 @@ func Int32Default(value any, defaultValue int32) int32 {
 // All other values return the default value with Ok=false
 func Int32Ok(value any, defaultValue int32) (int32, bool) {
 
-	if value == nil {
+	if isNil(value) {
 		return defaultValue, false
 	}
 

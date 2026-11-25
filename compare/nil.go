@@ -21,6 +21,21 @@ func IsNil(value any) bool {
 	return false
 }
 
+// isNilPointer returns TRUE if the value is a nil pointer, which has no receiver
+// for an interface method to be called on.
+func isNilPointer(value any) bool {
+
+	if value == nil {
+		return false
+	}
+
+	if reflect.TypeOf(value).Kind() != reflect.Pointer {
+		return false
+	}
+
+	return reflect.ValueOf(value).IsNil()
+}
+
 // NotNil returns TRUE if the provided value is NOT nil
 func NotNil(value any) bool {
 	return !IsNil(value)
