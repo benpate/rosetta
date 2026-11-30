@@ -167,8 +167,9 @@ func sanitizeStylesheet(stylesheet string, depth int) string {
 		}
 
 		// A statement that terminates before the block opens is a bodyless
-		// at-rule (`@import url(...);`). None are allowed, so skip past it.
-		if statementIndex := strings.IndexByte(remaining[:blockIndex], ';'); statementIndex >= 0 {
+		// at-rule (`@import url(...);`). None are allowed, so skip past them
+		// all at once: one at a time re-scans for the block after each.
+		if statementIndex := strings.LastIndexByte(remaining[:blockIndex], ';'); statementIndex >= 0 {
 			remaining = remaining[statementIndex+1:]
 			continue
 		}

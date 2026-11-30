@@ -3,6 +3,7 @@ package format
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -338,6 +339,27 @@ func TestCSS_NestingDepth(t *testing.T) {
 
 	require.Nil(t, err)
 	require.Equal(t, "", result, "nesting past the cap should sanitize away entirely")
+}
+
+// TestCSS_BodylessStatements verifies that a run of bodyless statements is
+// skipped in linear time, and that the rule after it is kept.
+func TestCSS_BodylessStatements(t *testing.T) {
+
+	validate := CSS("")
+
+	result, err := validate(`@import url(a.css); @charset "utf-8"; body { color: red; }`)
+
+	require.Nil(t, err)
+	require.Equal(t, "body { color: red; }\n", result)
+
+	// Before 2026-11-30, this megabyte took 5.7 seconds
+	payload := strings.Repeat(";", 1_000_000) + "body { color: red; }"
+	start := time.Now()
+	result, err = validate(payload)
+
+	require.Nil(t, err)
+	require.Equal(t, "body { color: red; }\n", result)
+	require.Less(t, time.Since(start), time.Second)
 }
 
 // TestCSS_EmptyRulesRemoved verifies that a rule whose declarations all
