@@ -79,9 +79,6 @@ func TestErrors_FormatsNameNoValue(t *testing.T) {
 		"notin": plantedSecret,
 	}
 
-	// Formats that wrap a parser's own error unchanged, by decision (BUG-275 section 4.4)
-	borrowed := map[string]bool{"email": true, "webfinger": true}
-
 	inputs := []string{
 		plantedSecret,
 		"a@example.com " + plantedSecret,
@@ -106,11 +103,6 @@ func TestErrors_FormatsNameNoValue(t *testing.T) {
 				_, err := formatFunc(input)
 
 				if err == nil {
-					continue
-				}
-
-				if borrowed[name] && strings.Contains(errorText(err), strings.ToLower(plantedSecret)) {
-					t.Logf("KNOWN: %s repeats its input through a wrapped parser error", name)
 					continue
 				}
 

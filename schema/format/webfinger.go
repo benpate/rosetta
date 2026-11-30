@@ -29,8 +29,9 @@ func WebFinger(arg string) StringFormat {
 		account := strings.TrimPrefix(value, "@")
 		address, err := mail.ParseAddress(account)
 
+		// The mail parser's error quotes its input, so it is not passed along
 		if err != nil {
-			return "", derp.Wrap(err, location, message)
+			return "", derp.Internal(location, message, "WebFinger handles must be a valid @user@host")
 		}
 
 		// RULE: A display name or angle brackets are not part of a handle

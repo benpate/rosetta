@@ -88,6 +88,18 @@ func TestErrors_NameNoValue(t *testing.T) {
 			var value null.Bool
 			return value.UnmarshalJSON([]byte(`"` + plantedSecret + `"`))
 		},
+		"null.Int.UnmarshalJSON": func() error {
+			var value null.Int
+			return value.UnmarshalJSON([]byte(`"` + plantedSecret + `"`))
+		},
+		"null.Int64.UnmarshalJSON": func() error {
+			var value null.Int64
+			return value.UnmarshalJSON([]byte(`"` + plantedSecret + `"`))
+		},
+		"null.Float.UnmarshalJSON": func() error {
+			var value null.Float
+			return value.UnmarshalJSON([]byte(`"` + plantedSecret + `"`))
+		},
 		"null.String.UnmarshalJSON": func() error {
 			var value null.String
 			return value.UnmarshalJSON(secretJSON)
@@ -123,37 +135,6 @@ func TestErrors_NameNoValue(t *testing.T) {
 			err := run()
 			require.Error(t, err)
 			require.NotContains(t, errorText(err), strings.ToLower(plantedSecret))
-		})
-	}
-}
-
-// TestErrors_BorrowedParsersStillQuote records the errors that repeat their input through a
-// wrapped parser error, which rosetta passes up unchanged by decision (BUG-275 section 4.4).
-func TestErrors_BorrowedParsersStillQuote(t *testing.T) {
-
-	cases := map[string]func() error{
-		"null.Int.UnmarshalJSON": func() error {
-			var value null.Int
-			return value.UnmarshalJSON([]byte(`"` + plantedSecret + `"`))
-		},
-		"null.Int64.UnmarshalJSON": func() error {
-			var value null.Int64
-			return value.UnmarshalJSON([]byte(`"` + plantedSecret + `"`))
-		},
-		"null.Float.UnmarshalJSON": func() error {
-			var value null.Float
-			return value.UnmarshalJSON([]byte(`"` + plantedSecret + `"`))
-		},
-	}
-
-	for name, run := range cases {
-		t.Run(name, func(t *testing.T) {
-			err := run()
-			require.Error(t, err)
-
-			if strings.Contains(errorText(err), strings.ToLower(plantedSecret)) {
-				t.Logf("KNOWN: %s repeats its input through a wrapped parser error", name)
-			}
 		})
 	}
 }

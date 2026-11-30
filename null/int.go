@@ -113,5 +113,6 @@ func (i *Int) UnmarshalJSON(value []byte) error {
 	}
 
 	// Fall through means error
-	return derp.Wrap(err, "null.Int.UnmarshalJSON", "Invalid int value")
+	// The strconv error quotes its input, so it is not passed along
+	return derp.Internal("null.Int.UnmarshalJSON", "Invalid int value")
 }

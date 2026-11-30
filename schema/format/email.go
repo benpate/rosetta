@@ -16,8 +16,9 @@ func Email(arg string) StringFormat {
 			return "", nil
 		}
 
+		// The mail parser's error quotes its input, so it is not passed along
 		if _, err := mail.ParseAddress(value); err != nil {
-			return "", derp.Wrap(err, "schema.format.Email", "Invalid email Address")
+			return "", derp.Internal("schema.format.Email", "Invalid email Address")
 		}
 
 		return value, nil
