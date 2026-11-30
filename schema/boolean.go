@@ -61,12 +61,12 @@ func (element Boolean) validateRequiredIf(schema Schema, path list.List, globalV
 		isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
 
 		if err != nil {
-			return derp.Wrap(err, location, "Evaluating condition", element.RequiredIf)
+			return derp.Wrap(err, location, "Evaluating condition")
 		}
 
 		if isRequired {
 			if localValue, err := schema.Get(globalValue, path.String()); err != nil {
-				return derp.Wrap(err, location, "Getting value for path", path)
+				return derp.Wrap(err, location, "Getting value for path", path.String())
 			} else if compare.IsZero(localValue) {
 				return derp.Validation(
 					"Field: " + path.String() +
@@ -136,7 +136,7 @@ func (element Boolean) MarshalMap() map[string]any {
 func (element *Boolean) UnmarshalMap(data map[string]any) error {
 
 	if convert.String(data["type"]) != "boolean" {
-		return derp.Internal("schema.Boolean.UnmarshalMap", "Data is not type 'boolean'", data)
+		return derp.Internal("schema.Boolean.UnmarshalMap", "Data is not type 'boolean'")
 	}
 
 	element.Default = convert.NullBool(data["default"])

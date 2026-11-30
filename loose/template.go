@@ -46,7 +46,7 @@ func (t Template) Execute(data any) (string, error) {
 	var result strings.Builder
 
 	if err := t.template.Execute(&result, data); err != nil {
-		return "", derp.Wrap(err, location, "Unable to execute template", t.source)
+		return "", derp.Wrap(err, location, "Unable to execute template")
 	}
 
 	return result.String(), nil

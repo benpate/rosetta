@@ -29,7 +29,7 @@ func (s *String) UnmarshalJSON(data []byte) error {
 	var raw any
 
 	if err := decoder.Decode(&raw); err != nil {
-		return derp.Wrap(err, location, "Invalid JSON value", string(data))
+		return derp.Wrap(err, location, "Invalid JSON value")
 	}
 
 	switch typed := raw.(type) {
@@ -50,7 +50,7 @@ func (s *String) UnmarshalJSON(data []byte) error {
 	// RULE: objects and arrays are structurally wrong, not merely mistyped.
 	// Coercing them would invent a value that the sender never sent.
 	default:
-		return derp.BadRequest(location, "Expected a scalar value", string(data))
+		return derp.BadRequest(location, "Expected a scalar value")
 	}
 
 	// That'll do, pig.

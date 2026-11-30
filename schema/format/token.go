@@ -26,6 +26,6 @@ func Token(_ string) StringFormat {
 			return value, nil
 		}
 
-		return "", derp.Validation("Value must be a valid Token", value)
+		return "", derp.Validation("Value must be a valid Token")
 	}
 }

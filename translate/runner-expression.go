@@ -71,7 +71,7 @@ func (runner *expressionRunner) populate(expression string, target string) error
 	expressionTemplate, err := template.New("").Funcs(funcmap.All()).Parse(expression)
 
 	if err != nil {
-		return derp.Wrap(err, location, "Error parsing `expression` template", expression)
+		return derp.Wrap(err, location, "Error parsing `expression` template")
 	}
 
 	// Populate values

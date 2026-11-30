@@ -27,7 +27,7 @@ func WithOperator(value1 any, operator string, value2 any) (bool, error) {
 	result, err := Interface(value1, value2)
 
 	if err != nil {
-		return false, derp.Wrap(err, "compare.WithOperator", "Can't Compare Values", value1, operator, value2)
+		return false, derp.Wrap(err, "compare.WithOperator", "Can't Compare Values", typeName(value1), typeName(value2))
 	}
 
 	switch operator {
@@ -51,7 +51,7 @@ func WithOperator(value1 any, operator string, value2 any) (bool, error) {
 		return (result != 0), nil
 
 	default:
-		return false, derp.Internal("compare.WithOperator", "Unrecognized Operator", value1, operator, value2)
+		return false, derp.Internal("compare.WithOperator", "Unrecognized Operator")
 
 	}
 }

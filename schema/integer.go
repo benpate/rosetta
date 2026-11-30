@@ -90,7 +90,7 @@ func (element Integer) validateRequiredIf(schema Schema, path list.List, globalV
 	isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
 
 	if err != nil {
-		return derp.Wrap(err, location, "Evaluating condition", element.RequiredIf)
+		return derp.Wrap(err, location, "Evaluating condition")
 	}
 
 	if !isRequired {
@@ -98,7 +98,7 @@ func (element Integer) validateRequiredIf(schema Schema, path list.List, globalV
 	}
 
 	if localValue, err := schema.Get(globalValue, path.String()); err != nil {
-		return derp.Wrap(err, location, "Getting value for path", path)
+		return derp.Wrap(err, location, "Getting value for path", path.String())
 	} else if compare.IsZero(localValue) {
 		return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
 	}
@@ -187,7 +187,7 @@ func (element Integer) MarshalMap() map[string]any {
 func (element *Integer) UnmarshalMap(data map[string]any) error {
 
 	if convert.String(data["type"]) != "integer" {
-		return derp.Internal("schema.Integer.UnmarshalMap", "Data is not type 'integer'", data)
+		return derp.Internal("schema.Integer.UnmarshalMap", "Data is not type 'integer'")
 	}
 
 	element.Default = convert.NullInt64(data["default"])

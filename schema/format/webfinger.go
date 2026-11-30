@@ -22,7 +22,7 @@ func WebFinger(arg string) StringFormat {
 
 		// RULE: A handle starts with "@"
 		if !strings.HasPrefix(value, "@") {
-			return "", derp.BadRequest(location, message, value, "WebFinger handles must start with '@'")
+			return "", derp.BadRequest(location, message, "WebFinger handles must start with '@'")
 		}
 
 		// RULE: What follows is a bare user@host, which the mail parser validates
@@ -30,13 +30,13 @@ func WebFinger(arg string) StringFormat {
 		address, err := mail.ParseAddress(account)
 
 		if err != nil {
-			return "", derp.Wrap(err, location, message, value)
+			return "", derp.Wrap(err, location, message)
 		}
 
 		// RULE: A display name or angle brackets are not part of a handle
 		// (This prevents "@Barry Gibbs <bg@example.com>" from parsing)
 		if address.Address != account {
-			return "", derp.BadRequest(location, message, value, "WebFinger handles must be a bare @user@host")
+			return "", derp.BadRequest(location, message, "WebFinger handles must be a bare @user@host")
 		}
 
 		// The leading "@" stays: the value is returned as it was given, so applying this

@@ -1,5 +1,5 @@
 // Package channel provides generic combinators for working with Go channels:
-// Filter, Map, Limit, Reverse, Beep, Pipe, and conversions to and from slices.
+// Filter, Map, Limit, Reverse, Pipe, and conversions to and from slices.
 //
 // Every combinator spawns a goroutine that closes its output when it finishes,
 // usually when its input drains. Most return a new output channel; Pipe and

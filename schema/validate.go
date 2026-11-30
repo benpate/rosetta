@@ -33,9 +33,9 @@ func Validate(schema Schema, value any) (any, bool, error) {
 
 	// RULE: A value that had to be rewritten (clamped or formatted) is not valid as-given, because
 	// Validate() answers whether the value already conforms.  The error details name each
-	// rewritten property with its before/after values.
+	// rewritten path, and never its value.
 	if len(rewrites) > 0 {
-		return value, false, derp.Validation("Value is not valid for this schema", rewrites.details()...)
+		return value, false, derp.Validation("Value is not valid for this schema", rewrites.details())
 	}
 
 	// Handle special cases for "required-if" fields
@@ -74,22 +74,22 @@ func validate(element Element, value any) (any, rewriteList, error) {
 
 	case Any:
 		result, changed, err := validate_Any(typedElement, value)
-		return result, newRewriteList(changed, value, result), err
+		return result, newRewriteList(changed), err
 
 	case Array:
 		return validate_Array(typedElement, value)
 
 	case Boolean:
 		result, changed, err := validate_Boolean(typedElement, value)
-		return result, newRewriteList(changed, value, result), err
+		return result, newRewriteList(changed), err
 
 	case Integer:
 		result, changed, err := validate_Integer(typedElement, value)
-		return result, newRewriteList(changed, value, result), err
+		return result, newRewriteList(changed), err
 
 	case Number:
 		result, changed, err := validate_Number(typedElement, value)
-		return result, newRewriteList(changed, value, result), err
+		return result, newRewriteList(changed), err
 
 	case Object:
 
@@ -103,9 +103,9 @@ func validate(element Element, value any) (any, rewriteList, error) {
 	case String:
 		stringValue := convert.String(value)
 		result, changed, err := validate_String(typedElement, stringValue)
-		return result, newRewriteList(changed, stringValue, result), err
+		return result, newRewriteList(changed), err
 	}
 
 	// This is an invalid element type (this should never happen)
-	return nil, nil, derp.Internal(location, "Invalid element type", element)
+	return nil, nil, derp.Internal(location, "Invalid element type", typeName(element))
 }

@@ -33,12 +33,12 @@ func Interface(value1 any, value2 any) (int, error) {
 		if n2, ok := toNumber(value2); ok {
 			return compareNumbers(n1, n2), nil
 		}
-		return 0, derp.Internal(location, incompatibleTypes, value1, value2)
+		return 0, derp.Internal(location, incompatibleTypes, typeName(value1), typeName(value2))
 	}
 
 	// RULE: A nil pointer cannot be compared, because it has no receiver to call String() on
 	if isNilPointer(value1) || isNilPointer(value2) {
-		return 0, derp.Internal(location, incompatibleTypes, value1, value2)
+		return 0, derp.Internal(location, incompatibleTypes, typeName(value1), typeName(value2))
 	}
 
 	switch v1 := value1.(type) {
@@ -54,7 +54,7 @@ func Interface(value1 any, value2 any) (int, error) {
 		}
 	}
 
-	return 0, derp.Internal(location, incompatibleTypes, value1, value2)
+	return 0, derp.Internal(location, incompatibleTypes, typeName(value1), typeName(value2))
 }
 
 // numberKind identifies which of number's three fields holds the comparable value.

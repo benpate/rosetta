@@ -41,7 +41,7 @@ func (i *Int64) UnmarshalJSON(data []byte) error {
 	var raw any
 
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return derp.Wrap(err, location, "Invalid JSON value", string(data))
+		return derp.Wrap(err, location, "Invalid JSON value")
 	}
 
 	// RULE: the decode above turns every JSON number into a float64, which

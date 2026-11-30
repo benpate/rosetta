@@ -105,7 +105,7 @@ func SetProperty(element Element, object any, path string, value any) (err error
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			err = derp.Internal(
-				location, "Panic while setting value", path, typeName(value), recovered,
+				location, "Panic while setting value", path, typeName(value), typeName(recovered),
 			)
 		}
 	}()
@@ -132,7 +132,7 @@ func SetProperty(element Element, object any, path string, value any) (err error
 		if err := setByReflection(object, value); err != nil {
 			return derp.Wrap(
 				err, location,
-				"Setting value on empty path", typeName(object), element, typeName(value),
+				"Setting value on empty path", typeName(object), typeName(element), typeName(value),
 			)
 		}
 
@@ -163,7 +163,7 @@ func setPropertyKey(
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			err = derp.Internal(
-				location, "Panic while setting value", key, typeName(value), recovered,
+				location, "Panic while setting value", key, typeName(value), typeName(recovered),
 			)
 		}
 	}()
@@ -202,7 +202,7 @@ func setPropertyAs(
 		return setProperty_String(object, path, value)
 	}
 
-	return derp.Internal(location, "Unsupported element type", path, subElement, typeName(object))
+	return derp.Internal(location, "Unsupported element type", path, typeName(subElement), typeName(object))
 }
 
 // setProperty_Object sets a value beneath an Any, Array, or Object element.  Schema walks into

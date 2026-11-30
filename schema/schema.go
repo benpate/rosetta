@@ -257,11 +257,11 @@ func (schema *Schema) UnmarshalJSON(data []byte) error {
 	unmarshalled := make(map[string]any)
 
 	if err := json.Unmarshal(data, &unmarshalled); err != nil {
-		return derp.Wrap(err, "schema.UnmarshalJSON", "Invalid JSON", string(data))
+		return derp.Wrap(err, "schema.UnmarshalJSON", "Invalid JSON")
 	}
 
 	if err := schema.UnmarshalMap(unmarshalled); err != nil {
-		return derp.Wrap(err, "schema.UnmarshalJSON", "Unmarshalling from map", unmarshalled)
+		return derp.Wrap(err, "schema.UnmarshalJSON", "Unmarshalling from map")
 	}
 
 	return nil

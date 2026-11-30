@@ -73,17 +73,17 @@ func UnmarshalJSON(data []byte) (Element, error) {
 	var result map[string]any
 
 	if err := json.Unmarshal(data, &result); err != nil {
-		return nil, derp.Wrap(err, location, "Unmarshalling JSON", string(data))
+		return nil, derp.Wrap(err, location, "Unmarshalling JSON")
 	}
 
 	element, err := UnmarshalMap(result)
 
 	if err != nil {
-		return nil, derp.Wrap(err, location, "Unmarshalling map", string(data))
+		return nil, derp.Wrap(err, location, "Unmarshalling map")
 	}
 
 	if element == nil {
-		return nil, derp.Internal(location, "Unmarshalled element is nil", string(data))
+		return nil, derp.Internal(location, "Unmarshalled element is nil")
 	}
 
 	return element, nil
@@ -103,7 +103,7 @@ func UnmarshalMap(data any) (Element, error) {
 	dataMap, isMap := data.(map[string]any)
 
 	if !isMap {
-		return nil, derp.Internal(location, "Data is not a map[string]any", data)
+		return nil, derp.Internal(location, "Data is not a map[string]any", typeName(data))
 	}
 
 	// Convert the map value into the correct element.
@@ -160,5 +160,5 @@ func UnmarshalMap(data any) (Element, error) {
 	}
 
 	// Fall through to failure.  You should be disappointed.
-	return nil, derp.Internal(location, "Unrecognized data type", data)
+	return nil, derp.Internal(location, "Unrecognized data type", typeName(data))
 }

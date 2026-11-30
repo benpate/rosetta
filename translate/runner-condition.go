@@ -95,21 +95,21 @@ func (runner *conditionRunner) populate(condition string, thenRules []map[string
 	conditionTemplate, err := template.New("").Parse(condition)
 
 	if err != nil {
-		return derp.Wrap(err, location, "Error parsing `if` condition template", condition)
+		return derp.Wrap(err, location, "Error parsing `if` condition template")
 	}
 
 	// Parse Then Rules
 	thenPipeline, err := NewFromMap(thenRules...)
 
 	if err != nil {
-		return derp.Wrap(err, location, "Unable to create `then` rules", thenRules)
+		return derp.Wrap(err, location, "Unable to create `then` rules")
 	}
 
 	// Parse Else Rules
 	elsePipeline, err := NewFromMap(elseRules...)
 
 	if err != nil {
-		return derp.Wrap(err, location, "Unable to create `else` rules", elseRules)
+		return derp.Wrap(err, location, "Unable to create `else` rules")
 	}
 
 	// Apply values

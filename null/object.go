@@ -114,7 +114,7 @@ func (x *Object[T]) UnmarshalJSON(value []byte) error {
 	var result T
 
 	if err := json.Unmarshal(value, &result); err != nil {
-		return derp.Wrap(err, "null.Object.UnmarshalJSON", "Invalid value", valueStr)
+		return derp.Wrap(err, "null.Object.UnmarshalJSON", "Invalid value")
 	}
 
 	x.Set(result)

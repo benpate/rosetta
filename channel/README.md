@@ -1,6 +1,6 @@
 # channel
 
-Generic combinators over Go channels: `Filter`, `Map`, `Limit`, `Reverse`, `Beep`, `Pipe`/`PipeWithCancel`, `Slice`/`FromSlice`, and `Closed`. Part of [rosetta](../README.md).
+Generic combinators over Go channels: `Filter`, `Map`, `Limit`, `Reverse`, `Pipe`/`PipeWithCancel`, `Slice`/`FromSlice`, and `Closed`. Part of [rosetta](../README.md).
 
 ## What matters here
 

@@ -108,7 +108,7 @@ func (f *Float) UnmarshalJSON(value []byte) error {
 	result, err := strconv.ParseFloat(valueStr, 64)
 
 	if err != nil {
-		return derp.Wrap(err, "null.Float.UnmarshalJSON", "Invalid float value", valueStr)
+		return derp.Wrap(err, "null.Float.UnmarshalJSON", "Invalid float value")
 	}
 
 	f.Set(result)

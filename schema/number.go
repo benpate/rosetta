@@ -96,12 +96,12 @@ func (element Number) validateRequiredIf(schema Schema, path list.List, globalVa
 		isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
 
 		if err != nil {
-			return derp.Wrap(err, location, "Evaluating condition", element.RequiredIf)
+			return derp.Wrap(err, location, "Evaluating condition")
 		}
 
 		if isRequired {
 			if localValue, err := schema.Get(globalValue, path.String()); err != nil {
-				return derp.Wrap(err, location, "Getting value for path", path)
+				return derp.Wrap(err, location, "Getting value for path", path.String())
 			} else if compare.IsZero(localValue) {
 				return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
 			}
@@ -193,7 +193,7 @@ func (element *Number) UnmarshalMap(data map[string]any) error {
 	const location = "schema.Number.UnmarshalMap"
 
 	if convert.String(data["type"]) != "number" {
-		return derp.Internal(location, "Data must be type 'number'", data)
+		return derp.Internal(location, "Data must be type 'number'")
 	}
 
 	element.Default = convert.NullFloat(data["default"])

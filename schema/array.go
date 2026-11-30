@@ -49,7 +49,7 @@ func (element Array) validateRequiredIf(schema Schema, path list.List, globalVal
 	localValue, err := getPropertyRecursive(element, globalValue, path.String())
 
 	if err != nil {
-		return derp.Wrap(err, location, "Getting value for path", path)
+		return derp.Wrap(err, location, "Getting value for path", path.String())
 	}
 
 	// Get the length of the value
@@ -64,7 +64,7 @@ func (element Array) validateRequiredIf(schema Schema, path list.List, globalVal
 		isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
 
 		if err != nil {
-			return derp.Wrap(err, location, "Evaluating condition", element.RequiredIf)
+			return derp.Wrap(err, location, "Evaluating condition")
 		}
 
 		if isRequired {
@@ -79,7 +79,7 @@ func (element Array) validateRequiredIf(schema Schema, path list.List, globalVal
 		subPath := path.PushTail(strconv.Itoa(index))
 
 		if element.Items == nil {
-			return derp.Internal(location, "Array items cannot be nil", path)
+			return derp.Internal(location, "Array items cannot be nil", path.String())
 		}
 
 		if err := element.Items.validateRequiredIf(schema, subPath, globalValue); err != nil {
@@ -194,18 +194,18 @@ func (element *Array) UnmarshalMap(data map[string]any) error {
 
 	// RULE: `type` must be "array"
 	if convert.String(data["type"]) != "array" {
-		return derp.Internal(location, "Data must be type 'array'", data)
+		return derp.Internal(location, "Data must be type 'array'")
 	}
 
 	// Try to retrieve the array items from the data map
 	items, err := UnmarshalMap(data["items"])
 
 	if err != nil {
-		return derp.Wrap(err, location, "Unmarshalling 'items'", data["items"])
+		return derp.Wrap(err, location, "Unmarshalling 'items'")
 	}
 
 	if items == nil {
-		return derp.Internal(location, "'items' must not be nil", data)
+		return derp.Internal(location, "'items' must not be nil")
 	}
 
 	// Populate the element

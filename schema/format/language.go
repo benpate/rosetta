@@ -20,6 +20,6 @@ func Language(_ string) StringFormat {
 			return canonical, nil
 		}
 
-		return "", derp.Validation("Value must be a language tag, such as en-US", value)
+		return "", derp.Validation("Value must be a language tag, such as en-US")
 	}
 }

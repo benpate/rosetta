@@ -19,7 +19,7 @@ func ISO8601(arg string) StringFormat {
 			return value, nil
 		}
 
-		return "", derp.Validation("Value must be a valid date string", value)
+		return "", derp.Validation("Value must be a valid date string")
 	}
 }
 
@@ -34,7 +34,7 @@ func Date(arg string) StringFormat {
 		}
 
 		if _, err := time.Parse("2006-01-02", value); err != nil {
-			return "", derp.Validation("Value is not a valid date", value)
+			return "", derp.Validation("Value is not a valid date")
 		}
 
 		return value, nil
@@ -59,7 +59,7 @@ func DateTime(arg string) StringFormat {
 			return value, nil
 		}
 
-		return "", derp.Validation("Value is not a valid date-time", value)
+		return "", derp.Validation("Value is not a valid date-time")
 	}
 }
 
@@ -81,6 +81,6 @@ func Time(arg string) StringFormat {
 			}
 		}
 
-		return "", derp.Validation("Value is not a valid time", value)
+		return "", derp.Validation("Value is not a valid time")
 	}
 }

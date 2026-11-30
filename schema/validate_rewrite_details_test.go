@@ -2,7 +2,6 @@ package schema
 
 import (
 	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/benpate/derp"
@@ -10,8 +9,8 @@ import (
 )
 
 // TestValidate_RewriteDetails_FlatProperty confirms that when Validate rejects a value
-// because a property had to be rewritten, the error details name the property and show
-// its before/after values.
+// because a property had to be rewritten, the error details name the property and never
+// repeat its value.
 func TestValidate_RewriteDetails_FlatProperty(t *testing.T) {
 
 	s := New(pointerGetterStruct_Schema())
@@ -23,7 +22,8 @@ func TestValidate_RewriteDetails_FlatProperty(t *testing.T) {
 	require.NotNil(t, err)
 
 	details := errorDetails(t, err)
-	require.Contains(t, details, `name: "TooLongName" -> "TooLongN"`)
+	require.Contains(t, details, "name")
+	require.NotContains(t, details, "TooLong")
 }
 
 // TestValidate_RewriteDetails_ArrayItem confirms that rewrites inside array items are
@@ -41,7 +41,8 @@ func TestValidate_RewriteDetails_ArrayItem(t *testing.T) {
 	require.NotNil(t, err)
 
 	details := errorDetails(t, err)
-	require.Contains(t, details, `1.name: "TooLongName" -> "TooLongN"`)
+	require.Contains(t, details, "1.name")
+	require.NotContains(t, details, "TooLong")
 	require.NotContains(t, details, `0.name`) // the clean item is not reported
 }
 
@@ -58,7 +59,7 @@ func errorDetails(t *testing.T, err error) string {
 // nested objects and arrays.
 func TestRewriteList_Prefix(t *testing.T) {
 
-	list := rewriteList{{From: "a", To: "b"}}
+	list := rewriteList{{}}
 
 	// A leaf record has no path until its parent names it...
 	list = list.prefix("profileUrl")
@@ -68,17 +69,4 @@ func TestRewriteList_Prefix(t *testing.T) {
 	list = list.prefix("0")
 	list = list.prefix("links")
 	require.Equal(t, "links.0.profileUrl", list[0].Path)
-}
-
-// TestRewrite_String_Abbreviates confirms that very long values are truncated in
-// the human-readable report.
-func TestRewrite_String_Abbreviates(t *testing.T) {
-
-	long := strings.Repeat("x", 100)
-	item := rewrite{Path: "statusMessage", From: long, To: "short"}
-
-	report := item.String()
-	require.Contains(t, report, "statusMessage: ")
-	require.Contains(t, report, "…")
-	require.Less(t, len(report), 120)
 }

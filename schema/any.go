@@ -43,7 +43,7 @@ func (element Any) validateRequiredIf(schema Schema, path list.List, value any) 
 	isRequired, err := schema.Match(value, exp.Parse(element.RequiredIf))
 
 	if err != nil {
-		return derp.Wrap(err, location, "Evaluating condition", element.RequiredIf)
+		return derp.Wrap(err, location, "Evaluating condition")
 	}
 
 	// If the expression did not evaluat to TRUE, then exit
@@ -55,7 +55,7 @@ func (element Any) validateRequiredIf(schema Schema, path list.List, value any) 
 	propertyValue, err := schema.Get(value, path.String())
 
 	if err != nil {
-		return derp.Wrap(err, location, "Getting value for path", path)
+		return derp.Wrap(err, location, "Getting value for path", path.String())
 	}
 
 	// The value is required, but missing, so.. error.
@@ -105,7 +105,7 @@ func (element Any) MarshalMap() map[string]any {
 func (element *Any) UnmarshalMap(data map[string]any) error {
 
 	if convert.String(data["type"]) != "any" {
-		return derp.Internal("schema.Any.UnmarshalMap", "Data is not type 'any'", data)
+		return derp.Internal("schema.Any.UnmarshalMap", "Data is not type 'any'")
 	}
 
 	element.Required = convert.Bool(data["required"])

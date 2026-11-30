@@ -132,7 +132,7 @@ func (s *Slice[T]) SetValue(value any) error {
 	// leaves this Slice -- and its change lists -- exactly as they were. SliceOfAnyOk answers
 	// the question without converting anything, so it cannot confuse "lossy" with "no good".
 	if _, isCollection := convert.SliceOfAnyOk(value); !isCollection {
-		return derp.BadRequest(location, "Unable to convert value into a slice", value)
+		return derp.BadRequest(location, "Unable to convert value into a slice", typeName(value))
 	}
 
 	// A LOSSY conversion is kept: whatever convert can render is a value this Slice will hold.
@@ -184,7 +184,7 @@ func (s Slice[T]) MarshalJSON() ([]byte, error) {
 // and deserializes the Slice from a JSON array
 func (s *Slice[T]) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &s.Values); err != nil {
-		return derp.Wrap(err, "delta.Slice.UnmarshalJSON", "Error unmarshalling JSON data", data)
+		return derp.Wrap(err, "delta.Slice.UnmarshalJSON", "Error unmarshalling JSON data")
 	}
 
 	s.Reset()

@@ -482,7 +482,7 @@ func (x *Template) SetValue(value any) error {
 	mapOfAny, ok := MapOfAny(value)
 
 	if !ok {
-		return derp.Internal(location, "Cannot convert value to mapof.Template", value)
+		return derp.Internal(location, "Cannot convert value to mapof.Template", typeName(value))
 	}
 
 	*x = ParseTemplate(mapOfAny)

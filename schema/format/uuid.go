@@ -33,7 +33,7 @@ func UUID(_ string) StringFormat {
 			return value, nil
 		}
 
-		return "", derp.Validation("Value must be a valid UUID", value)
+		return "", derp.Validation("Value must be a valid UUID")
 	}
 }
 

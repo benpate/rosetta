@@ -23,7 +23,7 @@ func NewFromMap(rules ...map[string]any) (Pipeline, error) {
 	for index, data := range rules {
 
 		if err := result[index].UnmarshalMap(data); err != nil {
-			return result, derp.Wrap(err, "rosetta.translate.NewPipeline", "Error unmarshalling rule", data)
+			return result, derp.Wrap(err, "rosetta.translate.NewPipeline", "Error unmarshalling rule")
 		}
 	}
 
@@ -43,7 +43,7 @@ func NewSliceOfPipelines(slices [][]map[string]any) ([]Pipeline, error) {
 		pipeline, err := NewFromMap(item...)
 
 		if err != nil {
-			return result, derp.Wrap(err, location, "Unable to create metadata pipeline", item)
+			return result, derp.Wrap(err, location, "Unable to create metadata pipeline")
 		}
 
 		result[index] = pipeline
@@ -57,7 +57,7 @@ func NewFromJSON(jsonString string) (Pipeline, error) {
 	result := make([]Rule, 0)
 
 	if err := json.Unmarshal([]byte(jsonString), &result); err != nil {
-		return result, derp.Wrap(err, "rosetta.translate.Parse", "Error parsing JSON", jsonString)
+		return result, derp.Wrap(err, "rosetta.translate.Parse", "Error parsing JSON")
 	}
 
 	return result, nil

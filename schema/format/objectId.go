@@ -25,6 +25,6 @@ func ObjectID(arg string) StringFormat {
 			return value, nil
 		}
 
-		return "", derp.Internal("schema.format.ObjectID", "Value is not a valid ObjectID", value)
+		return "", derp.Internal("schema.format.ObjectID", "Value is not a valid ObjectID")
 	}
 }

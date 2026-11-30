@@ -18,7 +18,7 @@ func In(arg string) StringFormat {
 			}
 		}
 
-		return "", errors.New(value + " is not an allowed value")
+		return "", errors.New("value is not an allowed value")
 	}
 }
 
@@ -31,7 +31,7 @@ func NotIn(arg string) StringFormat {
 
 		for _, option := range options {
 			if value == option {
-				return "", errors.New(value + " is not an allowed value")
+				return "", errors.New("value is not an allowed value")
 			}
 		}
 

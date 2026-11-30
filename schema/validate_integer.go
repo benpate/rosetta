@@ -38,7 +38,7 @@ func validate_Integer(element Integer, value any) (any, bool, error) {
 	}
 
 	// This should never happen
-	return nil, false, derp.Internal(location, "Value must be an integer. This should never happen.", value)
+	return nil, false, derp.Internal(location, "Value must be an integer. This should never happen.", typeName(value))
 }
 
 // validate_Integer_Generic checks that the provided value meets the requirements of the schema element.

@@ -26,7 +26,7 @@ func validate_String(element String, value string) (string, bool, error) {
 	// REWRITE: apply formatting functions (they may shrink or rewrite the value).
 	value, err := applyStringFormats(element, value)
 	if err != nil {
-		return value, false, derp.Wrap(err, location, "Applying format functions", value)
+		return value, false, derp.Wrap(err, location, "Applying format functions")
 	}
 
 	// REWRITE: truncate to the maximum length (measured in runes, not bytes). Truncation
@@ -39,7 +39,7 @@ func validate_String(element String, value string) (string, bool, error) {
 	// removes (e.g. a trailing space at the cut boundary). After this the value is stable.
 	value, err = applyStringFormats(element, value)
 	if err != nil {
-		return value, false, derp.Wrap(err, location, "Applying format functions", value)
+		return value, false, derp.Wrap(err, location, "Applying format functions")
 	}
 
 	changed := (value != original)
@@ -69,17 +69,17 @@ func validate_String(element String, value string) (string, bool, error) {
 	// Validate enumerated values
 	if len(element.Enum) > 0 {
 		if (value != "") && (compare.NotContains(element.Enum, value)) {
-			return value, false, derp.Validation("Must be one of the specified values", value, element.Enum)
+			return value, false, derp.Validation("Must be one of the specified values")
 		}
 	}
 
 	// Validate regex Pattern (accept/reject only; it never rewrites the value)
 	if element.Pattern != "" {
 		if matched, err := regexp.MatchString(element.Pattern, value); err != nil {
-			return value, false, derp.Wrap(err, location, "Evaluating pattern", element.Pattern)
+			return value, false, derp.Wrap(err, location, "Evaluating pattern")
 		} else if !matched {
-			// Name the pattern, never the value: patterns guard secrets such as API keys
-			return value, false, derp.Validation("Value must match pattern", element.Pattern)
+			// Name neither the pattern nor the value: patterns guard secrets such as API keys
+			return value, false, derp.Validation("Value must match pattern")
 		}
 	}
 

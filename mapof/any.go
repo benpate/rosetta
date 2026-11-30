@@ -234,7 +234,7 @@ func (x *Any) SetValue(value any) error {
 		return nil
 	}
 
-	return derp.Internal("mapof.Any.SetValue", "Cannot convert value to mapof.Any", value)
+	return derp.Internal("mapof.Any.SetValue", "Cannot convert value to mapof.Any", typeName(value))
 }
 
 // Append adds a new value to the provided key. If a value already exists for this key

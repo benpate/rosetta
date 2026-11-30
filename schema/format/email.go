@@ -17,7 +17,7 @@ func Email(arg string) StringFormat {
 		}
 
 		if _, err := mail.ParseAddress(value); err != nil {
-			return "", derp.Wrap(err, "schema.format.Email", "Invalid email Address", value)
+			return "", derp.Wrap(err, "schema.format.Email", "Invalid email Address")
 		}
 
 		return value, nil

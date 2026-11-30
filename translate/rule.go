@@ -40,7 +40,7 @@ func (rule *Rule) UnmarshalJSON(data []byte) error {
 	temp := mapof.NewAny()
 
 	if err := json.Unmarshal(data, &temp); err != nil {
-		return derp.Wrap(err, location, "Error unmarshalling JSON", string(data))
+		return derp.Wrap(err, location, "Error unmarshalling JSON")
 	}
 
 	return rule.UnmarshalMap(temp)
@@ -57,7 +57,7 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 		runner := appendRunner{}
 
 		if err := runner.UnmarshalMap(data); err != nil {
-			return derp.Wrap(err, location, "Error unmarshalling AppendRunner", data)
+			return derp.Wrap(err, location, "Error unmarshalling AppendRunner")
 		}
 
 		rule.Runner = runner
@@ -70,7 +70,7 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 		runner := conditionRunner{}
 
 		if err := runner.UnmarshalMap(data); err != nil {
-			return derp.Wrap(err, location, "Error unmarshalling ConditionRunner", data)
+			return derp.Wrap(err, location, "Error unmarshalling ConditionRunner")
 		}
 
 		rule.Runner = runner
@@ -83,7 +83,7 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 		runner := firstRunner{}
 
 		if err := runner.UnmarshalMap(data); err != nil {
-			return derp.Wrap(err, location, "Error unmarshalling FirstRunner", data)
+			return derp.Wrap(err, location, "Error unmarshalling FirstRunner")
 		}
 
 		rule.Runner = runner
@@ -96,7 +96,7 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 		runner := forEachRunner{}
 
 		if err := runner.UnmarshalMap(data); err != nil {
-			return derp.Wrap(err, location, "Error unmarshalling ForEachRunner", data)
+			return derp.Wrap(err, location, "Error unmarshalling ForEachRunner")
 		}
 
 		rule.Runner = runner
@@ -109,7 +109,7 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 		runner := pathRunner{}
 
 		if err := runner.UnmarshalMap(data); err != nil {
-			return derp.Wrap(err, location, "Error unmarshalling ForEachRunner", data)
+			return derp.Wrap(err, location, "Error unmarshalling ForEachRunner")
 		}
 
 		rule.Runner = runner
@@ -122,7 +122,7 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 		runner := expressionRunner{}
 
 		if err := runner.UnmarshalMap(data); err != nil {
-			return derp.Wrap(err, location, "Error unmarshalling ExpressionRunner", data)
+			return derp.Wrap(err, location, "Error unmarshalling ExpressionRunner")
 		}
 
 		rule.Runner = runner
@@ -135,7 +135,7 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 		runner := valueRunner{}
 
 		if err := runner.UnmarshalMap(data); err != nil {
-			return derp.Wrap(err, location, "Error unmarshalling ValueRunner", data)
+			return derp.Wrap(err, location, "Error unmarshalling ValueRunner")
 		}
 
 		rule.Runner = runner
@@ -143,5 +143,5 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 	}
 
 	// Unrecognized Ruleset
-	return derp.Internal(location, "No valid runner found in rule", data)
+	return derp.Internal(location, "No valid runner found in rule")
 }

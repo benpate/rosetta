@@ -108,7 +108,7 @@ func (runner forEachRunner) Execute(sourceSchema schema.Schema, sourceValue any,
 
 		// Apply the pipeline to from the source to the target
 		if err := runner.Pipeline.Execute(sourceItemSchema, sourceMap, targetItemSchema, &targetMap); err != nil {
-			return derp.Wrap(err, location, "Error executing pipeline", runner.Pipeline)
+			return derp.Wrap(err, location, "Error executing pipeline")
 		}
 
 		// Add the new item to the target array
@@ -191,7 +191,7 @@ func (runner *forEachRunner) populate(source string, target string, filter strin
 		filterTemplate, err := template.New("").Funcs(funcmap.All()).Parse(runner.FilterRaw)
 
 		if err != nil {
-			return derp.Wrap(err, "rosetta.translate.forEachRunner.populate", "Error parsing `filter` template", runner.FilterRaw)
+			return derp.Wrap(err, "rosetta.translate.forEachRunner.populate", "Error parsing `filter` template")
 		}
 		runner.Filter = filterTemplate
 	} else {
@@ -202,7 +202,7 @@ func (runner *forEachRunner) populate(source string, target string, filter strin
 	pipeline, err := NewFromMap(rules...)
 
 	if err != nil {
-		return derp.Wrap(err, "rosetta.translate.forEachRunner.populate", "Unable to create Pipeline", rules)
+		return derp.Wrap(err, "rosetta.translate.forEachRunner.populate", "Unable to create Pipeline")
 	}
 
 	// Populate remaining fields

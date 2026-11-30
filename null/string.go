@@ -109,7 +109,7 @@ func (s *String) UnmarshalJSON(value []byte) error {
 	var result string
 
 	if err := json.Unmarshal(value, &result); err != nil {
-		return derp.Wrap(err, "null.String.UnmarshalJSON", "Invalid string value", valueStr)
+		return derp.Wrap(err, "null.String.UnmarshalJSON", "Invalid string value")
 	}
 
 	s.Set(result)

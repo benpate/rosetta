@@ -87,7 +87,7 @@ func (element String) Validate(value any) error {
 	// Validate enumerated values
 	if len(element.Enum) > 0 {
 		if (stringValue != "") && (!compare.Contains(element.Enum, stringValue)) {
-			return derp.Validation("Must be one of the specified values", stringValue, element.Enum)
+			return derp.Validation("Must be one of the specified values")
 		}
 	}
 
@@ -118,7 +118,7 @@ func (element String) validateRequiredIf(schema Schema, path list.List, globalVa
 	isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
 
 	if err != nil {
-		return derp.Wrap(err, location, "Evaluating condition", element.RequiredIf)
+		return derp.Wrap(err, location, "Evaluating condition")
 	}
 
 	if !isRequired {
@@ -126,7 +126,7 @@ func (element String) validateRequiredIf(schema Schema, path list.List, globalVa
 	}
 
 	if localValue, err := schema.Get(globalValue, path.String()); err != nil {
-		return derp.Wrap(err, location, "Getting value for path", path)
+		return derp.Wrap(err, location, "Getting value for path", path.String())
 	} else if compare.IsZero(localValue) {
 		return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
 	}
@@ -223,7 +223,7 @@ func (element *String) UnmarshalMap(data map[string]any) error {
 	const location = "schema.String.UnmarshalMap"
 
 	if convert.String(data["type"]) != "string" {
-		return derp.Internal(location, "Data is not type 'string'", data)
+		return derp.Internal(location, "Data is not type 'string'")
 	}
 
 	element.Default = convert.String(data["default"])

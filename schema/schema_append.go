@@ -27,7 +27,7 @@ func (schema Schema) Append(object any, path string, value any) error {
 	setter, isSetter := pointer.To(originalValue).(ArraySetter)
 
 	if !isSetter {
-		return derp.Internal(location, "Value must implement ArraySetter interface", setter, isSetter, path)
+		return derp.Internal(location, "Value must implement ArraySetter interface", path, typeName(originalValue))
 	}
 
 	// Append to the array
