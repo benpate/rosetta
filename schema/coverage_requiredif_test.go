@@ -1,8 +1,12 @@
 package schema
 
 import (
+	"net/http"
 	"testing"
 
+	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/mapof"
+	"github.com/benpate/rosetta/sliceof"
 	"github.com/stretchr/testify/require"
 )
 
@@ -119,19 +123,37 @@ func TestRequiredIf_Array_NoCondition(t *testing.T) {
 	require.NoError(t, schema.ValidateRequiredIf(&value))
 }
 
-// NOTE: Array.validateRequiredIf resolves the field via
-// getPropertyRecursive(element, ...) using the *array's own* element rather than
-// the schema root, so a nested array with a real `required-if` condition fails
-// to resolve its path ("Invalid property") before reaching its length/required
-// logic. This test pins that current behavior; the deeper branches of
-// Array.validateRequiredIf are not reachable for a nested array until that is
-// fixed. BUG-295 records the same 400 for an absent array, but not this cause.
-func TestRequiredIf_Array_NestedConditionCannotResolvePath(t *testing.T) {
+// TestRequiredIf_Array_Nested confirms that a nested Array resolves its own path from the
+// schema root, so its condition is judged instead of failing as an invalid property.
+func TestRequiredIf_Array_Nested(t *testing.T) {
+
 	schema := New(Object{Properties: ElementMap{
 		"name":  String{},
 		"array": Array{Items: String{}, RequiredIf: "name is Bob"},
 	}})
 
-	value := testStructA{Name: "Bob", Array: testArrayA{}}
-	require.Error(t, schema.ValidateRequiredIf(&value))
+	// The condition is true and the array is empty, so the array is required
+	empty := testStructA{Name: "Bob", Array: testArrayA{}}
+	err := schema.ValidateRequiredIf(&empty)
+	require.Error(t, err)
+	require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
+	require.Contains(t, derp.RootMessage(err), "array is required")
+
+	// The condition is true and the array has items
+	full := testStructA{Name: "Bob", Array: testArrayA{"a"}}
+	require.NoError(t, schema.ValidateRequiredIf(&full))
+
+	// The condition is false, so the array may be empty or not
+	other := testStructA{Name: "Alice", Array: testArrayA{}}
+	require.NoError(t, schema.ValidateRequiredIf(&other))
+
+	other.Array = testArrayA{"a"}
+	require.NoError(t, schema.ValidateRequiredIf(&other))
+
+	// A map holding a typed list reads the same way
+	inMap := mapof.Any{"name": "Bob", "array": sliceof.String{"a"}}
+	require.NoError(t, schema.ValidateRequiredIf(&inMap))
+
+	inMap["array"] = sliceof.String{}
+	require.Error(t, schema.ValidateRequiredIf(&inMap))
 }

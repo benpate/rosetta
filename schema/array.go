@@ -45,8 +45,8 @@ func (element Array) validateRequiredIf(schema Schema, path list.List, globalVal
 		return nil
 	}
 
-	// Get the value at this path
-	localValue, err := getPropertyRecursive(element, globalValue, path.String())
+	// Get the value at this path, which is measured from the schema root
+	localValue, err := schema.Get(globalValue, path.String())
 
 	if err != nil {
 		return derp.Wrap(err, location, "Getting value for path", path.String())
