@@ -179,8 +179,8 @@ func wildcardKeys(element Object, value any) []string {
 	return keys
 }
 
-// requireMapKind returns a validation error when the value is neither a map nor a struct, or a
-// pointer to one.  A nil value is allowed, and left to the property checks.
+// requireMapKind returns a validation error when the value is neither a map nor a struct, or ONE
+// pointer to one.  A pointer to a pointer is refused.  A nil value is allowed.
 func requireMapKind(value any) error {
 
 	const location = "schema.requireMapKind"

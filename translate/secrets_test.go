@@ -2,6 +2,7 @@ package translate
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -19,6 +20,11 @@ const plantedSecret = "hunter2-planted-secret"
 type secretRecord struct {
 	Label    string
 	Password string
+}
+
+// Token fails with an error that quotes the secret, as a method on a real record can
+func (record *secretRecord) Token() (string, error) {
+	return "", errors.New("token rejected: " + record.Password)
 }
 
 // errorRecorder is a derp Reporter that keeps every error reported to it
@@ -110,8 +116,70 @@ func TestExecuteTemplate_ReportOmitsData(t *testing.T) {
 	}
 }
 
-// requireSecretAbsent fails the test if the planted secret appears in the error's log line,
-// or in its encoding, which holds the message and details of every layer
+// TestExecuteTemplate_ReportOmitsParserText verifies that the report describes what the template
+// engine refused, and never repeats the engine's own message, which quotes the data
+func TestExecuteTemplate_ReportOmitsParserText(t *testing.T) {
+
+	targetSchema := schema.New(schema.Object{Properties: schema.ElementMap{
+		"name": schema.String{},
+	}})
+
+	tests := []struct {
+		name       string
+		source     any
+		expression string
+		dataType   string
+	}{
+		{
+			name:       "method returns an error that quotes the secret",
+			source:     &secretRecord{Label: "Profile", Password: plantedSecret},
+			expression: "{{.Token}}",
+			dataType:   "*translate.secretRecord",
+		},
+		{
+			name:       "range over a struct field that is not a list",
+			source:     &secretRecord{Label: "Profile", Password: plantedSecret},
+			expression: "{{range .Password}}{{end}}",
+			dataType:   "*translate.secretRecord",
+		},
+		{
+			name:       "range over a map value that is not a list",
+			source:     mapof.Any{"label": "Profile", "password": plantedSecret},
+			expression: "{{range .password}}{{end}}",
+			dataType:   "mapof.Any",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+
+			recorder := &errorRecorder{}
+			derp.SetPlugins(recorder)
+			defer derp.SetPlugins(plugins.JSON{})
+
+			target := mapof.NewAny()
+			rules := New(
+				Expression(test.expression, "name"),
+				Condition(test.expression, nil, nil),
+			)
+
+			require.NoError(t, rules.Execute(schema.New(schema.Any{}), test.source, targetSchema, &target))
+			require.Len(t, recorder.errors, 2)
+
+			for _, err := range recorder.errors {
+				requireSecretAbsent(t, err)
+
+				// The report still names the type of the record the template ran over
+				encoded, encodeErr := json.Marshal(err)
+				require.NoError(t, encodeErr)
+				require.Contains(t, string(encoded), test.dataType)
+			}
+		})
+	}
+}
+
+// requireSecretAbsent fails the test if the planted secret appears in any form a reporter
+// stores: the encoding, each print verb, and the message of every wrapped layer
 func requireSecretAbsent(t *testing.T, err error) {
 
 	t.Helper()
@@ -119,5 +187,12 @@ func requireSecretAbsent(t *testing.T, err error) {
 	encoded, encodeErr := json.Marshal(err)
 	require.NoError(t, encodeErr)
 	require.NotContains(t, string(encoded), plantedSecret)
-	require.NotContains(t, fmt.Sprintf("%+v", err), plantedSecret)
+
+	for _, verb := range []string{"%v", "%+v", "%#v"} {
+		require.NotContains(t, fmt.Sprintf(verb, err), plantedSecret)
+	}
+
+	for layer := err; layer != nil; layer = errors.Unwrap(layer) {
+		require.NotContains(t, layer.Error(), plantedSecret)
+	}
 }
