@@ -16,6 +16,16 @@ func validate_Object(element Object, value any) (any, rewriteList, error) {
 	rewrites := make(rewriteList, 0)
 	allowMissingKeys := false
 
+	// RULE: A nil value (JSON `null`) is an absent object, which only a required Object refuses
+	if value == nil {
+
+		if element.Required {
+			return nil, nil, derp.Validation("Required object is missing")
+		}
+
+		return nil, rewrites, nil
+	}
+
 	// Maps are allowed to have missing keys, but non-maps are not.
 	// "Map-ness" must be declared, not inferred.
 	if mapTyper, ok := value.(MapTyper); ok {
