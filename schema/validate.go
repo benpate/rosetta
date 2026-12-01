@@ -101,11 +101,27 @@ func validate(element Element, value any) (any, rewriteList, error) {
 		return validate_Object(typedElement, value)
 
 	case String:
-		stringValue := convert.String(value)
-		result, changed, err := validate_String(typedElement, stringValue)
+		result, changed, err := validate_String(typedElement, stringOf(value))
 		return result, newRewriteList(changed), err
 	}
 
 	// This is an invalid element type (this should never happen)
 	return nil, nil, derp.Internal(location, "Invalid element type", typeName(element))
+}
+
+// stringOf reads a value as a string.  A named string type is read by its kind, because
+// convert.String returns "" for a type it does not list.
+func stringOf(value any) string {
+
+	result, ok := convert.StringOk(value, "")
+
+	if ok {
+		return result
+	}
+
+	if reflected := reflect.ValueOf(value); reflected.Kind() == reflect.String {
+		return reflected.String()
+	}
+
+	return result
 }

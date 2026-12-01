@@ -53,13 +53,89 @@ func validate_Array[T any](element Array, value T) (T, rewriteList, error) {
 		// If the value has been changed, then update the value in the array, and record
 		// the rewrites (prefixed with this item's index) for the caller.
 		if len(itemRewrites) > 0 {
-			getterSetter.SetIndex(index, restore(validatedValue))
+
+			if !setIndexAs(getterSetter, index, restore(validatedValue), indexValue) {
+				return value, nil, derp.Internal(
+					location, "Rewritten value cannot be stored in this list",
+					index, typeName(validatedValue), typeName(indexValue),
+				)
+			}
+
 			rewrites = append(rewrites, itemRewrites.prefix(convert.String(index))...)
 		}
 	}
 
 	// Return results to caller
 	return value, rewrites, nil
+}
+
+// setIndexAs stores a validated item in the list, and returns FALSE when the list refuses it.
+// A value the list refuses is tried once more as the type of the item it replaces.
+func setIndexAs(setter ArraySetter, index int, validated any, original any) bool {
+
+	if setter.SetIndex(index, validated) {
+		return true
+	}
+
+	converted, ok := convertLossless(validated, original)
+
+	if !ok {
+		return false
+	}
+
+	return setter.SetIndex(index, converted)
+}
+
+// convertLossless returns the value as the type of `like`, and FALSE unless converting it back
+// gives the same value.  This is how a `string` becomes a named string, or an int64 an int8.
+func convertLossless(value any, like any) (any, bool) {
+
+	// RULE: Both values must exist
+	if isNil(value) || isNil(like) {
+		return nil, false
+	}
+
+	source := reflect.ValueOf(value)
+	targetType := reflect.TypeOf(like)
+
+	// RULE: Only between types of one family, so a number never becomes its character
+	if !sameKindFamily(source.Kind(), targetType.Kind()) {
+		return nil, false
+	}
+
+	converted := source.Convert(targetType)
+
+	// RULE: The round trip must return the original, which refuses an overflow
+	if !converted.Convert(source.Type()).Equal(source) {
+		return nil, false
+	}
+
+	return converted.Interface(), true
+}
+
+// sameKindFamily returns TRUE if both kinds are strings, both signed integers, or both floats
+func sameKindFamily(first reflect.Kind, second reflect.Kind) bool {
+	family := kindFamily(first)
+	return (family != 0) && (family == kindFamily(second))
+}
+
+// kindFamily returns a number shared by the kinds that convert into one another, or 0 for
+// a kind that is never converted
+func kindFamily(kind reflect.Kind) int {
+
+	switch kind {
+
+	case reflect.String:
+		return 1
+
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return 2
+
+	case reflect.Float32, reflect.Float64:
+		return 3
+	}
+
+	return 0
 }
 
 // addressableItem wraps a non-pointer value under an Object, Array, or Any schema in a pointer to
