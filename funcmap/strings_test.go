@@ -35,3 +35,20 @@ func TestStringFuncs(t *testing.T) {
 
 	require.Equal(t, "a1b2", f["concat"].(func(...any) string)("a", 1, "b", 2))
 }
+
+// TestAppend_LeavesSharedDataAlone pins that `append` never writes into the caller's backing array.
+func TestAppend_LeavesSharedDataAlone(t *testing.T) {
+
+	appendFn := All()["append"].(func([]string, []string) sliceof.String)
+
+	// A slice with spare capacity, as shared template data often has
+	backing := []string{"a", "b", "untouched", "untouched"}
+	shared := backing[:2]
+
+	resultA := appendFn(shared, []string{"REQUEST-A"})
+	resultB := appendFn(shared, []string{"REQUEST-B"})
+
+	require.Equal(t, sliceof.String{"a", "b", "REQUEST-A"}, resultA, "a later call must not overwrite an earlier result")
+	require.Equal(t, sliceof.String{"a", "b", "REQUEST-B"}, resultB)
+	require.Equal(t, []string{"a", "b", "untouched", "untouched"}, backing, "the caller's data is not written to")
+}

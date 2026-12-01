@@ -1,6 +1,7 @@
 package funcmap
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/benpate/rosetta/convert"
@@ -31,7 +32,8 @@ func addStringFuncs(target map[string]any) {
 	}
 
 	target["append"] = func(first []string, second []string) sliceof.String {
-		return append(first, second...)
+		// Clip the spare capacity, so the result is a copy and never a write into the caller's data
+		return append(slices.Clip(first), second...)
 	}
 
 	target["pluralize"] = func(count any, single string, plural string) string {
