@@ -24,23 +24,15 @@ func validate_Number(element Number, value any) (float64, bool, error) {
 		return value64, false, derp.Validation("Floating point value must not be NaN")
 	}
 
-	// RULE: Number cannot be "positive Infinity"
-	if math.IsInf(value64, 1) {
+	changed := false
 
-		// If possible, clamp the value to the maximum
-		if element.Maximum.IsPresent() {
-			return element.Maximum.Float(), true, nil
-		}
+	// RULE: Number cannot be "positive Infinity", but it can be clamped to a maximum
+	if math.IsInf(value64, 1) && element.Maximum.IsNull() {
 		return value64, false, derp.Validation("Floating point value must not be positive infinity")
 	}
 
-	// RULE: Number cannot be "negative Infinity"
-	if math.IsInf(value64, -1) {
-
-		// If possible, clamp the value to the minimum
-		if element.Minimum.IsPresent() {
-			return element.Minimum.Float(), true, nil
-		}
+	// RULE: Number cannot be "negative Infinity", but it can be clamped to a minimum
+	if math.IsInf(value64, -1) && element.Minimum.IsNull() {
 		return value64, false, derp.Validation("Floating point value must not be negative infinity")
 	}
 
@@ -48,6 +40,20 @@ func validate_Number(element Number, value any) (float64, bool, error) {
 	if element.Required && (value64 == 0) {
 		return value64, false, derp.Validation("Floating point value is required")
 	}
+
+	// RULE: Rewrite value if it is below the minimum
+	if element.Minimum.IsPresent() && (value64 < element.Minimum.Float()) {
+		value64 = element.Minimum.Float()
+		changed = true
+	}
+
+	// RULE: Rewrite value if it is above the maximum
+	if element.Maximum.IsPresent() && (value64 > element.Maximum.Float()) {
+		value64 = element.Maximum.Float()
+		changed = true
+	}
+
+	// The remaining rules judge the clamped value, which is the one that will be stored
 
 	// RULE: Value must be a multiple of the specified value
 	if element.MultipleOf.IsPresent() && notMultipleOfFloat(value64, element.MultipleOf.Float()) {
@@ -59,18 +65,8 @@ func validate_Number(element Number, value any) (float64, bool, error) {
 		return value64, false, derp.Validation("Floating point value must be one of the specified values")
 	}
 
-	// RULE: Rewrite value if it is below the minimum
-	if element.Minimum.IsPresent() && (value64 < element.Minimum.Float()) {
-		return element.Minimum.Float(), true, nil
-	}
-
-	// RULE: Rewrite value if it is above the maximum
-	if element.Maximum.IsPresent() && (value64 > element.Maximum.Float()) {
-		return element.Maximum.Float(), true, nil
-	}
-
-	// The value satisfies every rule; return it unchanged
-	return value64, false, nil
+	// The value satisfies every rule
+	return value64, changed, nil
 }
 
 // isMultipleOfFloat reports whether value is a multiple of multipleOf.

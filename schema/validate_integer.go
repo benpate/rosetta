@@ -54,16 +54,6 @@ func validate_Integer_Generic[T constraints.Integer](element Integer, value T, c
 		return 0, false, derp.Validation("Integer value is required")
 	}
 
-	// RULE: Value must be a multiple of the specified value
-	if element.MultipleOf.IsPresent() && notMultipleOfInteger(value64, element.MultipleOf.Int64()) {
-		return T(value), false, derp.Validation("Integer value must be a multiple of " + convert.String(element.MultipleOf))
-	}
-
-	// RULE: Value must be one of the specified values
-	if (len(element.Enum) > 0) && !compare.Contains(element.Enum, value) {
-		return T(value), false, derp.Validation("Integer value must be one of the specified values")
-	}
-
 	// RULE: Rewrite value if it is below the minimum
 	if element.Minimum.IsPresent() {
 
@@ -76,7 +66,8 @@ func validate_Integer_Generic[T constraints.Integer](element Integer, value T, c
 
 		// Clamp the value to the minimum
 		if value64 < minValue {
-			return T(minValue), true, nil
+			value64 = minValue
+			changed = true
 		}
 	}
 
@@ -92,12 +83,25 @@ func validate_Integer_Generic[T constraints.Integer](element Integer, value T, c
 
 		// Clamp the value to the maximum
 		if value64 > maxValue {
-			return T(maxValue), true, nil
+			value64 = maxValue
+			changed = true
 		}
 	}
 
+	// The remaining rules judge the clamped value, which is the one that will be stored
+
+	// RULE: Value must be a multiple of the specified value
+	if element.MultipleOf.IsPresent() && notMultipleOfInteger(value64, element.MultipleOf.Int64()) {
+		return T(value64), false, derp.Validation("Integer value must be a multiple of " + convert.String(element.MultipleOf))
+	}
+
+	// RULE: Value must be one of the specified values
+	if (len(element.Enum) > 0) && !compare.Contains(element.Enum, T(value64)) {
+		return T(value64), false, derp.Validation("Integer value must be one of the specified values")
+	}
+
 	// The value satisfies every rule; convert it back to the declared type and return it
-	return T(value64), false, nil
+	return T(value64), changed, nil
 }
 
 // isMultipleOfInteger reports whether value is an exact integer multiple of
