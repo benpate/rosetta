@@ -16,8 +16,9 @@ func validate_Object(element Object, value any) (any, rewriteList, error) {
 	rewrites := make(rewriteList, 0)
 	allowMissingKeys := false
 
-	// RULE: A nil value (JSON `null`) is an absent object, which only a required Object refuses
-	if value == nil {
+	// RULE: A nil value (JSON `null`, or a nil pointer) is an absent object, which only a required
+	// Object refuses
+	if isNil(value) {
 
 		if element.Required {
 			return nil, nil, derp.Validation("Required object is missing")
