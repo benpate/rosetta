@@ -13,11 +13,9 @@ import (
 // validate_String checks that the provided value meets the requirements of the String schema element, and updates the value if necessary.
 func validate_String(element String, value string) (string, bool, error) {
 
-	// Steps that REWRITE the value run first, in an order that reaches a stable result:
-	// format the value, truncate it to the maximum length, then format once more (truncation
-	// can leave an artifact, such as a trailing space, that the formatter would still collapse).
-	// Only then do the accept/reject rules run, against the value as it will actually be stored,
-	// so that a value produced by Set always passes a subsequent Validate.
+	// Steps that REWRITE the value run first (format, truncate, format again), and only then do
+	// the accept/reject rules run, against the value as it will actually be stored.  This is
+	// what lets a value produced by Set always pass a subsequent Validate.
 
 	const location = "schema.validate_String"
 
@@ -30,15 +28,8 @@ func validate_String(element String, value string) (string, bool, error) {
 		return value, false, derp.Wrap(err, location, "Applying format functions")
 	}
 
-	// REWRITE: truncate to the maximum length (measured in runes, not bytes). Truncation
-	// happens on a rune boundary so that multi-byte characters are never split into invalid UTF-8.
-	if (element.MaxLength > 0) && (utf8.RuneCountInString(value) > element.MaxLength) {
-		value = string([]rune(value)[:element.MaxLength])
-	}
-
-	// REWRITE: format again, because truncation can re-introduce something the formatter
-	// removes (e.g. a trailing space at the cut boundary). After this the value is stable.
-	value, err = applyStringFormats(element, value)
+	// REWRITE: truncate to the maximum length, and format the result once more
+	value, err = truncateFormatted(element, value)
 	if err != nil {
 		return value, false, derp.Wrap(err, location, "Applying format functions")
 	}
@@ -86,6 +77,36 @@ func validate_String(element String, value string) (string, bool, error) {
 
 	// Successfully validated/updated the value.
 	return value, changed, nil
+}
+
+// truncateFormatted cuts a formatted value to the element's MaxLength (in runes, never splitting
+// one) and formats the result again, because a cut can leave something the formatter rewrites.
+func truncateFormatted(element String, value string) (string, error) {
+
+	// RULE: Only a value that is too long is cut
+	if (element.MaxLength <= 0) || (utf8.RuneCountInString(value) <= element.MaxLength) {
+		return value, nil
+	}
+
+	runes := []rune(value)
+
+	// A format can lengthen the cut text (html escapes a cut "&am" as "&amp;am"), so cut one
+	// rune earlier until the formatted result fits
+	for cut := element.MaxLength; cut > 0; cut-- {
+
+		result, err := applyStringFormats(element, string(runes[:cut]))
+
+		if err != nil {
+			return value, err
+		}
+
+		if utf8.RuneCountInString(result) <= element.MaxLength {
+			return result, nil
+		}
+	}
+
+	// Nothing fits, which happens when one character formats to more than MaxLength
+	return applyStringFormats(element, "")
 }
 
 // applyStringFormats runs every formatting function for the element over the value in order,
