@@ -21,6 +21,6 @@ func Username(_ string) StringFormat {
 			return value, nil
 		}
 
-		return "", derp.Internal("schema.format.Username", "Usernames can only contain letters, numbers, and underscores.")
+		return "", derp.Validation("Usernames can only contain letters, numbers, and underscores.")
 	}
 }

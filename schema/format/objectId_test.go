@@ -1,8 +1,10 @@
 package format
 
 import (
+	"net/http"
 	"testing"
 
+	"github.com/benpate/derp"
 	"github.com/stretchr/testify/require"
 )
 
@@ -40,6 +42,7 @@ func TestObjectID(t *testing.T) {
 	{
 		value, err := ObjectID("")("not-an objectId")
 		require.NotNil(t, err)
+		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err), "bad input is the client's fault")
 		require.Equal(t, "", value)
 	}
 

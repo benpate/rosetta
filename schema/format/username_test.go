@@ -1,8 +1,10 @@
 package format
 
 import (
+	"net/http"
 	"testing"
 
+	"github.com/benpate/derp"
 	"github.com/stretchr/testify/require"
 )
 
@@ -16,6 +18,7 @@ func TestUsernameFormat(t *testing.T) {
 	no := func(value string) {
 		_, err := Username("")(value)
 		require.NotNil(t, err)
+		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err), "bad input is the client's fault")
 	}
 
 	yes("") // Usernames can be empty but `required` would make them required
