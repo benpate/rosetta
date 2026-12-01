@@ -6,6 +6,7 @@ import (
 
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/slice"
 )
 
@@ -184,7 +185,7 @@ func (s Slice[T]) MarshalJSON() ([]byte, error) {
 // and deserializes the Slice from a JSON array
 func (s *Slice[T]) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &s.Values); err != nil {
-		return derp.Wrap(err, "delta.Slice.UnmarshalJSON", "Error unmarshalling JSON data")
+		return derp.Internal("delta.Slice.UnmarshalJSON", "Error unmarshalling JSON data", describe.JSON(err))
 	}
 
 	s.Reset()

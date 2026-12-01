@@ -7,6 +7,7 @@ import (
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/funcmap"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/list"
 	"github.com/benpate/rosetta/mapof"
 	"github.com/benpate/rosetta/schema"
@@ -191,7 +192,7 @@ func (runner *forEachRunner) populate(source string, target string, filter strin
 		filterTemplate, err := template.New("").Funcs(funcmap.All()).Parse(runner.FilterRaw)
 
 		if err != nil {
-			return derp.Wrap(err, "rosetta.translate.forEachRunner.populate", "Error parsing `filter` template")
+			return derp.Internal("rosetta.translate.forEachRunner.populate", "Error parsing `filter` template", describe.TemplateParse(err))
 		}
 		runner.Filter = filterTemplate
 	} else {

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/schema"
 )
 
@@ -57,7 +58,7 @@ func NewFromJSON(jsonString string) (Pipeline, error) {
 	result := make([]Rule, 0)
 
 	if err := json.Unmarshal([]byte(jsonString), &result); err != nil {
-		return result, derp.Wrap(err, "rosetta.translate.Parse", "Error parsing JSON")
+		return result, derp.Internal("rosetta.translate.Parse", "Error parsing JSON", describe.JSON(err))
 	}
 
 	return result, nil

@@ -5,6 +5,7 @@ import (
 	"reflect"
 
 	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/internal/describe"
 )
 
 // Object provides a nullable wrapper around any type T
@@ -92,7 +93,7 @@ func (x Object[T]) MarshalJSON() ([]byte, error) {
 	result, err := json.Marshal(x.value)
 
 	if err != nil {
-		return nil, derp.Wrap(err, "null.Object.MarshalJSON", "Unable to marshal value")
+		return nil, derp.Internal("null.Object.MarshalJSON", "Unable to marshal value", describe.JSON(err))
 	}
 
 	return result, nil
@@ -114,7 +115,7 @@ func (x *Object[T]) UnmarshalJSON(value []byte) error {
 	var result T
 
 	if err := json.Unmarshal(value, &result); err != nil {
-		return derp.Wrap(err, "null.Object.UnmarshalJSON", "Invalid value")
+		return derp.Internal("null.Object.UnmarshalJSON", "Invalid value", describe.JSON(err))
 	}
 
 	x.Set(result)

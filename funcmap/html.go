@@ -3,6 +3,7 @@ package funcmap
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"net/url"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/html"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
 )
@@ -111,7 +113,7 @@ func addHTMLFuncs(target map[string]any) {
 		result, err := json.Marshal(value)
 
 		if err != nil {
-			derp.Report(derp.WrapIF(err, "tools.templates.functions.json", "Error marshaling JSON"))
+			derp.Report(derp.Internal("tools.templates.functions.json", "Error marshaling JSON", describe.JSON(err)))
 		}
 
 		return string(result)
@@ -120,7 +122,7 @@ func addHTMLFuncs(target map[string]any) {
 	target["jsonIndent"] = func(value any) string {
 		result, err := json.MarshalIndent(value, "", "    ")
 		if err != nil {
-			derp.Report(derp.WrapIF(err, "tools.templates.functions.jsonIndent", "Error marshaling JSON with indentation"))
+			derp.Report(derp.Internal("tools.templates.functions.jsonIndent", "Error marshaling JSON with indentation", describe.JSON(err)))
 		}
 		return string(result)
 	}
@@ -143,7 +145,7 @@ func addHTMLFuncs(target map[string]any) {
 		)
 
 		if err := md.Convert(valueBytes, &buffer); err != nil {
-			derp.Report(derp.Wrap(err, "tools.templates.functions.markdown", "Error converting Markdown to HTML"))
+			derp.Report(derp.Internal("tools.templates.functions.markdown", "Error converting Markdown to HTML", fmt.Sprintf("%T", err)))
 		}
 
 		return template.HTML(buffer.String()) // #nosec G203 -- goldmark output; raw HTML in the source is omitted by default (no html.WithUnsafe)

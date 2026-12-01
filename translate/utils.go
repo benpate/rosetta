@@ -6,6 +6,7 @@ import (
 	"text/template"
 
 	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/mapof"
 	"github.com/benpate/rosetta/sliceof"
 )
@@ -26,7 +27,7 @@ func executeTemplate(t *template.Template, data any) string {
 
 	// The data is often a whole record, so the report names its type and nothing more
 	if err := t.Execute(&buffer, data); err != nil {
-		derp.Report(derp.Wrap(err, location, "Executing template", fmt.Sprintf("%T", data)))
+		derp.Report(derp.Internal(location, "Executing template", fmt.Sprintf("%T", data), describe.TemplateExecute(err)))
 		return ""
 	}
 

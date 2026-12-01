@@ -2,6 +2,7 @@ package format
 
 import (
 	"bytes"
+	"fmt"
 	"sync"
 
 	"github.com/benpate/derp"
@@ -65,7 +66,7 @@ func renderMarkdown(renderer goldmark.Markdown, value string) (string, error) {
 	var buffer bytes.Buffer
 
 	if err := renderer.Convert([]byte(value), &buffer); err != nil {
-		return "", derp.Wrap(err, location, "Error converting Markdown to HTML")
+		return "", derp.Internal(location, "Error converting Markdown to HTML", fmt.Sprintf("%T", err))
 	}
 
 	return buffer.String(), nil

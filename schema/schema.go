@@ -8,6 +8,7 @@ import (
 	"github.com/benpate/exp"
 	"github.com/benpate/rosetta/compare"
 	"github.com/benpate/rosetta/convert"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/list"
 )
 
@@ -257,7 +258,7 @@ func (schema *Schema) UnmarshalJSON(data []byte) error {
 	unmarshalled := make(map[string]any)
 
 	if err := json.Unmarshal(data, &unmarshalled); err != nil {
-		return derp.Wrap(err, "schema.UnmarshalJSON", "Invalid JSON")
+		return derp.Internal("schema.UnmarshalJSON", "Invalid JSON", describe.JSON(err))
 	}
 
 	if err := schema.UnmarshalMap(unmarshalled); err != nil {

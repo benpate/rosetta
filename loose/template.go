@@ -6,6 +6,7 @@ import (
 	"text/template"
 
 	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/internal/describe"
 )
 
 // Template is a string that may be a text/template, compiled when it is created
@@ -46,7 +47,7 @@ func (t Template) Execute(data any) (string, error) {
 	var result strings.Builder
 
 	if err := t.template.Execute(&result, data); err != nil {
-		return "", derp.Wrap(err, location, "Unable to execute template")
+		return "", derp.Internal(location, "Unable to execute template", describe.TemplateExecute(err))
 	}
 
 	return result.String(), nil

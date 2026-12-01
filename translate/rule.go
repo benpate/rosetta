@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/mapof"
 )
 
@@ -40,7 +41,7 @@ func (rule *Rule) UnmarshalJSON(data []byte) error {
 	temp := mapof.NewAny()
 
 	if err := json.Unmarshal(data, &temp); err != nil {
-		return derp.Wrap(err, location, "Error unmarshalling JSON")
+		return derp.Internal(location, "Error unmarshalling JSON", describe.JSON(err))
 	}
 
 	return rule.UnmarshalMap(temp)

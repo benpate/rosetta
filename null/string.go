@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/internal/describe"
 )
 
 // String provides a nullable string
@@ -109,7 +110,7 @@ func (s *String) UnmarshalJSON(value []byte) error {
 	var result string
 
 	if err := json.Unmarshal(value, &result); err != nil {
-		return derp.Wrap(err, "null.String.UnmarshalJSON", "Invalid string value")
+		return derp.Internal("null.String.UnmarshalJSON", "Invalid string value", describe.JSON(err))
 	}
 
 	s.Set(result)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/funcmap"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/mapof"
 	"github.com/benpate/rosetta/schema"
 )
@@ -71,7 +72,7 @@ func (runner *expressionRunner) populate(expression string, target string) error
 	expressionTemplate, err := template.New("").Funcs(funcmap.All()).Parse(expression)
 
 	if err != nil {
-		return derp.Wrap(err, location, "Error parsing `expression` template")
+		return derp.Internal(location, "Error parsing `expression` template", describe.TemplateParse(err))
 	}
 
 	// Populate values

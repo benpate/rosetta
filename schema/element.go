@@ -5,6 +5,7 @@ import (
 
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/list"
 )
 
@@ -73,7 +74,7 @@ func UnmarshalJSON(data []byte) (Element, error) {
 	var result map[string]any
 
 	if err := json.Unmarshal(data, &result); err != nil {
-		return nil, derp.Wrap(err, location, "Unmarshalling JSON")
+		return nil, derp.Internal(location, "Unmarshalling JSON", describe.JSON(err))
 	}
 
 	element, err := UnmarshalMap(result)

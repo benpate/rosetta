@@ -21,9 +21,17 @@ import (
 // plantedSecret is a value that every case below refuses, so each error path sees it.
 const plantedSecret = "PLANTED~SECRET~9f3a"
 
+// plantedNumber is a number too large for an int8, which encoding/json quotes in its own error.
+const plantedNumber = "4111111111111111"
+
 // secretHolder is a value of the wrong shape for every setter, carrying the secret.
 type secretHolder struct {
 	Password string
+}
+
+// Token always fails, with the secret in its error
+func (secretHolder) Token() (string, error) {
+	return "", errors.New("lookup failed for " + plantedSecret)
 }
 
 // errorText renders every layer of an error the way a reporter would store it, lowercased.
@@ -100,6 +108,22 @@ func TestErrors_NameNoValue(t *testing.T) {
 			var value null.Float
 			return value.UnmarshalJSON([]byte(`"` + plantedSecret + `"`))
 		},
+		"null.Object.UnmarshalJSON/number": func() error {
+			var value null.Object[int8]
+			return value.UnmarshalJSON([]byte(plantedNumber))
+		},
+		"delta.Slice.UnmarshalJSON/number": func() error {
+			value := delta.NewSlice[int8]()
+			return value.UnmarshalJSON([]byte("[" + plantedNumber + "]"))
+		},
+		"loose.Template.Execute/method": func() error {
+			_, err := loose.NewTemplate("{{.Token}}").Execute(holder)
+			return err
+		},
+		"loose.Template.Execute/range": func() error {
+			_, err := loose.NewTemplate("{{range .Password}}{{end}}").Execute(holder)
+			return err
+		},
 		"null.String.UnmarshalJSON": func() error {
 			var value null.String
 			return value.UnmarshalJSON(secretJSON)
@@ -135,6 +159,7 @@ func TestErrors_NameNoValue(t *testing.T) {
 			err := run()
 			require.Error(t, err)
 			require.NotContains(t, errorText(err), strings.ToLower(plantedSecret))
+			require.NotContains(t, errorText(err), plantedNumber)
 		})
 	}
 }

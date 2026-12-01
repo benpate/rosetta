@@ -125,3 +125,18 @@ func TestErrors_SetWrapsNoValue(t *testing.T) {
 		})
 	}
 }
+
+// TestErrors_BadPatternIsNotQuoted confirms that a pattern that fails to compile is described
+// and never repeated, in the pattern check and in the regex format.
+func TestErrors_BadPatternIsNotQuoted(t *testing.T) {
+
+	badPattern := "^(" + plantedSecret + "[a-z"
+
+	s := New(Object{Properties: ElementMap{"field": String{Pattern: badPattern}}})
+
+	value := mapof.NewAny()
+	requireNoSecret(t, s.Set(&value, "field", "anything"))
+
+	_, err := formats["regex"](badPattern)("anything")
+	requireNoSecret(t, err)
+}

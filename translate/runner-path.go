@@ -44,7 +44,7 @@ func (runner pathRunner) Execute(sourceSchema schema.Schema, sourceObject any, t
 		// Make a deep copy of the source (to prevent pointer shenanigans). This moves to
 		// rosetta/deep once it can copy pointers and structs; see AGENTS.md.
 		if err := deepcopy.Copy(&duplicateValue, sourceValue); err != nil {
-			return derp.Wrap(err, location, "Unable to deep copy value", runner.Path, fmt.Sprintf("%T", sourceValue))
+			return derp.Internal(location, "Unable to deep copy value", runner.Path, fmt.Sprintf("%T", sourceValue), fmt.Sprintf("%T", err))
 		}
 
 		// Dereference pointers (if applicable)

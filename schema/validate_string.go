@@ -7,6 +7,7 @@ import (
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/compare"
 	"github.com/benpate/rosetta/convert"
+	"github.com/benpate/rosetta/internal/describe"
 )
 
 // validate_String checks that the provided value meets the requirements of the String schema element, and updates the value if necessary.
@@ -76,7 +77,7 @@ func validate_String(element String, value string) (string, bool, error) {
 	// Validate regex Pattern (accept/reject only; it never rewrites the value)
 	if element.Pattern != "" {
 		if matched, err := regexp.MatchString(element.Pattern, value); err != nil {
-			return value, false, derp.Wrap(err, location, "Evaluating pattern")
+			return value, false, derp.Internal(location, "Evaluating pattern", describe.Regexp(err))
 		} else if !matched {
 			// Name neither the pattern nor the value: patterns guard secrets such as API keys
 			return value, false, derp.Validation("Value must match pattern")

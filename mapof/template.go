@@ -9,6 +9,7 @@ import (
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/compare"
 	"github.com/benpate/rosetta/convert"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/loose"
 	"github.com/benpate/rosetta/maps"
 )
@@ -60,7 +61,7 @@ func (x *Template) UnmarshalJSON(data []byte) error {
 	var value map[string]any
 
 	if err := json.Unmarshal(data, &value); err != nil {
-		return derp.Wrap(err, location, "Invalid JSON")
+		return derp.Internal(location, "Invalid JSON", describe.JSON(err))
 	}
 
 	*x = ParseTemplate(value)

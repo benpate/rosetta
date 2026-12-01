@@ -6,6 +6,7 @@ import (
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/funcmap"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/mapof"
 	"github.com/benpate/rosetta/schema"
 )
@@ -26,7 +27,7 @@ func Condition(condition string, thenRules []Rule, elseRules []Rule) Rule {
 	// This constructor cannot return an error, so a malformed condition is reported and the
 	// template left nil; executeTemplate guards against the nil so Execute simply takes the ELSE branch.
 	if err != nil {
-		derp.Report(err)
+		derp.Report(derp.Internal("rosetta.translate.Condition", "Error parsing `if` condition template", describe.TemplateParse(err)))
 	}
 
 	return Rule{
@@ -95,7 +96,7 @@ func (runner *conditionRunner) populate(condition string, thenRules []map[string
 	conditionTemplate, err := template.New("").Parse(condition)
 
 	if err != nil {
-		return derp.Wrap(err, location, "Error parsing `if` condition template")
+		return derp.Internal(location, "Error parsing `if` condition template", describe.TemplateParse(err))
 	}
 
 	// Parse Then Rules

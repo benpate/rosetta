@@ -1,6 +1,6 @@
 # funcmap
 
-A registry of helper functions for Go `text/template` / `html/template`. `All()` returns a `map[string]any` (a `template.FuncMap`) covering compare, arrays, date, currency, debug, HTML, math, logic, and string helpers. Part of [rosetta](../README.md).
+A registry of helper functions for Go `text/template` / `html/template`. `All()` returns a `map[string]any` (a `template.FuncMap`) covering compare, arrays, date, currency, HTML, math, logic, and string helpers. Part of [rosetta](../README.md).
 
 Wire it in with `template.New("…").Funcs(funcmap.All())`.
 

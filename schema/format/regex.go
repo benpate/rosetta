@@ -3,6 +3,8 @@ package format
 import (
 	"errors"
 	"regexp"
+
+	"github.com/benpate/rosetta/internal/describe"
 )
 
 // MatchRegex returns a StringFormat that requires the value to match the regular expression arg.
@@ -12,8 +14,9 @@ func MatchRegex(arg string) StringFormat {
 
 	return func(value string) (string, error) {
 
+		// The compile error quotes the pattern, so it is described and not passed along
 		if err != nil {
-			return "", err
+			return "", errors.New(describe.Regexp(err))
 		}
 
 		if rx.Match([]byte(value)) {

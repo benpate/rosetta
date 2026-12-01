@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/internal/describe"
 )
 
 // String is a tolerant string that accepts whatever scalar encoding a remote
@@ -29,7 +30,7 @@ func (s *String) UnmarshalJSON(data []byte) error {
 	var raw any
 
 	if err := decoder.Decode(&raw); err != nil {
-		return derp.Wrap(err, location, "Invalid JSON value")
+		return derp.Internal(location, "Invalid JSON value", describe.JSON(err))
 	}
 
 	switch typed := raw.(type) {

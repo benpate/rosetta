@@ -9,6 +9,7 @@ import (
 
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
+	"github.com/benpate/rosetta/internal/describe"
 )
 
 // Int64 is a tolerant integer that accepts whatever numeric encoding a remote
@@ -41,7 +42,7 @@ func (i *Int64) UnmarshalJSON(data []byte) error {
 	var raw any
 
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return derp.Wrap(err, location, "Invalid JSON value")
+		return derp.Internal(location, "Invalid JSON value", describe.JSON(err))
 	}
 
 	// RULE: the decode above turns every JSON number into a float64, which
