@@ -1,7 +1,7 @@
 package format
 
 import (
-	"net"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
@@ -26,8 +26,8 @@ func IPv4(arg string) StringFormat {
 			return "", nil
 		}
 
-		// A valid IPv4 address parses and has a 4-byte representation.
-		if parsed := net.ParseIP(value); parsed != nil && parsed.To4() != nil {
+		// A valid IPv4 address is written in dotted form.  An IPv4-mapped IPv6 literal is not one.
+		if parsed, err := netip.ParseAddr(value); (err == nil) && parsed.Is4() {
 			return value, nil
 		}
 
@@ -45,8 +45,9 @@ func IPv6(arg string) StringFormat {
 			return "", nil
 		}
 
-		// A valid IPv6 address parses but has no 4-byte representation (which would make it IPv4).
-		if parsed := net.ParseIP(value); parsed != nil && parsed.To4() == nil {
+		// A valid IPv6 address is written in IPv6 form, IPv4-mapped literals included, with no
+		// zone (which names an interface on one machine)
+		if parsed, err := netip.ParseAddr(value); (err == nil) && parsed.Is6() && (parsed.Zone() == "") {
 			return value, nil
 		}
 

@@ -18,7 +18,8 @@ func TestIPv4(t *testing.T) {
 	}
 
 	// IPv6 addresses and malformed values are rejected
-	for _, invalid := range []string{"::1", "256.1.1.1", "1.2.3", "not an ip"} {
+	// So are IPv6 addresses that carry an IPv4 address inside them
+	for _, invalid := range []string{"::1", "256.1.1.1", "1.2.3", "not an ip", "::ffff:1.2.3.4", "::ffff:0102:0304", "01.2.3.4", "1.2.3.4%eth0"} {
 		result, err := validate(invalid)
 		require.NotNil(t, err, invalid)
 		require.Equal(t, "", result, invalid)
@@ -29,14 +30,16 @@ func TestIPv6(t *testing.T) {
 
 	validate := IPv6("")
 
-	for _, valid := range []string{"", "::1", "2001:db8::1", "fe80::1ff:fe23:4567:890a"} {
+	// An IPv4-mapped address is written as IPv6, so it is one
+	for _, valid := range []string{"", "::1", "2001:db8::1", "fe80::1ff:fe23:4567:890a", "::ffff:1.2.3.4", "::ffff:0102:0304"} {
 		result, err := validate(valid)
 		require.Nil(t, err, valid)
 		require.Equal(t, valid, result, valid)
 	}
 
 	// IPv4 addresses and malformed values are rejected
-	for _, invalid := range []string{"1.2.3.4", "::g", "not an ip"} {
+	// A zone names a network interface on one machine, which is not part of an address
+	for _, invalid := range []string{"1.2.3.4", "::g", "not an ip", "fe80::1%eth0"} {
 		result, err := validate(invalid)
 		require.NotNil(t, err, invalid)
 		require.Equal(t, "", result, invalid)
