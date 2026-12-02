@@ -65,13 +65,17 @@ func MapOfAnyOk(value any) (map[string]any, bool) {
 	// Last chance, try reflection
 	if valueOf := reflect.ValueOf(value); valueOf.Type().Kind() == reflect.Map {
 
-		result := make(map[string]any)
+		result := make(map[string]any, valueOf.Len())
+		allOk := true
+
 		for _, reflectKey := range valueOf.MapKeys() {
-			key := String(reflectKey)
+			key, keyOk := mapKeyOk(reflectKey)
+			_, exists := result[key]
 			result[key] = valueOf.MapIndex(reflectKey).Interface()
+			allOk = allOk && keyOk && !exists
 		}
 
-		return result, true
+		return result, allOk
 	}
 
 	// Fall through means conversion failed

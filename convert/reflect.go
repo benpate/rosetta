@@ -3,6 +3,7 @@ package convert
 import (
 	"math"
 	"reflect"
+	"strconv"
 )
 
 // ReflectValue returns the reflect.Value of the given argument.
@@ -139,9 +140,13 @@ func BaseTypeOK(value any) (any, bool) {
 		for _, key := range reflectValue.MapKeys() {
 
 			// Name the key by its value: reflect's own String() gives "<int Value>" for every int
-			keyName, ok := StringOk(key, "")
+			keyName, ok := mapKeyOk(key)
 
 			if !ok {
+				return nil, false
+			}
+
+			if _, exists := result[keyName]; exists {
 				return nil, false
 			}
 
@@ -169,4 +174,32 @@ func baseUint(value reflect.Value) any {
 	}
 
 	return int64(value.Uint())
+}
+
+// mapKeyOk names a map key of any type as a string, and returns TRUE if the name is exact.
+func mapKeyOk(key reflect.Value) (string, bool) {
+
+	// A key that converts cleanly, or presents itself as a string, uses that name
+	if result, ok := StringOk(key, ""); ok {
+		return result, true
+	}
+
+	// A named string, integer, or boolean type is read by its underlying kind
+	switch key.Kind() {
+
+	case reflect.String:
+		return key.String(), true
+
+	case reflect.Bool:
+		return strconv.FormatBool(key.Bool()), true
+
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(key.Int(), 10), true
+
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return strconv.FormatUint(key.Uint(), 10), true
+	}
+
+	// Any other key keeps its inexact name, which may collide with another key
+	return String(key), false
 }

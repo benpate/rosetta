@@ -72,9 +72,11 @@ func MapOfIntOk(value any) (map[string]int, bool) {
 		allOk := true
 
 		for _, reflectKey := range valueOf.MapKeys() {
+			key, keyOk := mapKeyOk(reflectKey)
+			_, exists := result[key]
 			item, ok := IntOk(valueOf.MapIndex(reflectKey).Interface(), 0)
-			result[String(reflectKey)] = item
-			allOk = allOk && ok
+			result[key] = item
+			allOk = allOk && ok && keyOk && !exists
 		}
 
 		return result, allOk

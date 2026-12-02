@@ -61,14 +61,17 @@ func MapOfStringOk(value any) (map[string]string, bool) {
 
 	// Last chance, try reflection
 	if valueOf := reflect.ValueOf(value); valueOf.Kind() == reflect.Map {
-		result := make(map[string]string)
+		result := make(map[string]string, valueOf.Len())
+		allOk := true
+
 		for _, reflectKey := range valueOf.MapKeys() {
-			key := String(reflectKey)
-			value := String(valueOf.MapIndex(reflectKey).Interface())
-			result[key] = value
+			key, keyOk := mapKeyOk(reflectKey)
+			_, exists := result[key]
+			result[key] = String(valueOf.MapIndex(reflectKey).Interface())
+			allOk = allOk && keyOk && !exists
 		}
 
-		return result, true
+		return result, allOk
 	}
 
 	// Fall through means conversion failed
