@@ -24,7 +24,7 @@ func NewFromMap(rules ...map[string]any) (Pipeline, error) {
 	for index, data := range rules {
 
 		if err := result[index].UnmarshalMap(data); err != nil {
-			return result, derp.Wrap(err, "rosetta.translate.NewPipeline", "Error unmarshalling rule")
+			return nil, derp.Wrap(err, "rosetta.translate.NewPipeline", "Error unmarshalling rule")
 		}
 	}
 
@@ -44,7 +44,7 @@ func NewSliceOfPipelines(slices [][]map[string]any) ([]Pipeline, error) {
 		pipeline, err := NewFromMap(item...)
 
 		if err != nil {
-			return result, derp.Wrap(err, location, "Unable to create metadata pipeline")
+			return nil, derp.Wrap(err, location, "Unable to create metadata pipeline")
 		}
 
 		result[index] = pipeline
@@ -58,7 +58,7 @@ func NewFromJSON(jsonString string) (Pipeline, error) {
 	result := make([]Rule, 0)
 
 	if err := json.Unmarshal([]byte(jsonString), &result); err != nil {
-		return result, derp.Internal("rosetta.translate.Parse", "Error parsing JSON", describe.JSON(err))
+		return nil, derp.Internal("rosetta.translate.Parse", "Error parsing JSON", describe.JSON(err))
 	}
 
 	return result, nil
@@ -67,9 +67,17 @@ func NewFromJSON(jsonString string) (Pipeline, error) {
 // Execute runs each of the rules in the Pipeline
 func (pipeline Pipeline) Execute(inSchema schema.Schema, inObject any, outSchema schema.Schema, outObject any) error {
 
-	for _, rule := range pipeline {
+	const location = "rosetta.translate.Pipeline.Execute"
+
+	for index, rule := range pipeline {
+
+		// RULE: A rule that was never loaded has no Runner to call
+		if rule.Runner == nil {
+			return derp.Internal(location, "Rule is empty", index)
+		}
+
 		if err := rule.Execute(inSchema, inObject, outSchema, outObject); err != nil {
-			return derp.Wrap(err, "rosetta.translate.Pipeline.Execute", "Error executing rule")
+			return derp.Wrap(err, location, "Error executing rule")
 		}
 	}
 
