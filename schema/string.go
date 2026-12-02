@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/benpate/exp"
 	"github.com/benpate/rosetta/compare"
 	"github.com/benpate/rosetta/convert"
+	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/list"
 	"github.com/benpate/rosetta/schema/format"
 )
@@ -47,13 +49,6 @@ func (element String) Validate(value any) error {
 
 	if !ok {
 		return derp.Validation("Must be a string")
-	}
-
-	// Verify required fields (after format functions are applied)
-	if element.Required {
-		if stringValue == "" {
-			return derp.Validation("Value is required")
-		}
 	}
 
 	// Validate minimum value
@@ -98,6 +93,25 @@ func (element String) Validate(value any) error {
 
 		if err != nil {
 			return err
+		}
+	}
+
+	// Verify required fields, against the value as the format functions leave it
+	if element.Required && (stringValue == "") {
+		return derp.Validation("Value is required")
+	}
+
+	// Validate regex Pattern.  The error names neither the pattern nor the value
+	if element.Pattern != "" {
+
+		matched, err := regexp.MatchString(element.Pattern, stringValue)
+
+		if err != nil {
+			return derp.Internal("schema.String.Validate", "Evaluating pattern", describe.Regexp(err))
+		}
+
+		if !matched {
+			return derp.Validation("Value must match pattern")
 		}
 	}
 

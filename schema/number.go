@@ -1,8 +1,6 @@
 package schema
 
 import (
-	"math"
-
 	"github.com/benpate/derp"
 	"github.com/benpate/exp"
 	"github.com/benpate/rosetta/compare"
@@ -73,7 +71,7 @@ func (element Number) Validate(value any) error {
 	}
 
 	if element.MultipleOf.IsPresent() {
-		if math.Remainder(floatValue, element.MultipleOf.Float()) != 0 {
+		if notMultipleOfFloat(floatValue, element.MultipleOf.Float()) {
 			return derp.Validation("Must be a multiple of " + convert.String(element.MultipleOf))
 		}
 	}

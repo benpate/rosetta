@@ -64,7 +64,7 @@ func (element Integer) Validate(value any) error {
 
 	}
 
-	if element.MultipleOf.IsPresent() && (intValue%element.MultipleOf.Int64() != 0) {
+	if element.MultipleOf.IsPresent() && notMultipleOfInteger(intValue, element.MultipleOf.Int64()) {
 		return derp.Validation("Must be a multiple of " + convert.String(element.MultipleOf))
 	}
 
