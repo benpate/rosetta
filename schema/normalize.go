@@ -24,6 +24,11 @@ func Normalize(schema Schema, value any) ([]string, error) {
 		return nil, derp.Wrap(err, location, "Value is not valid for this schema", typeName(value))
 	}
 
+	// RULE: A single value has nowhere to store a rewrite, so it must conform as given
+	if (len(rewrites) > 0) && isSingleValue(schema.Element) {
+		return nil, derp.Validation("Value is not valid for this schema, and a single value cannot be rewritten in place")
+	}
+
 	// Handle special cases for "required-if" fields
 	if err := schema.ValidateRequiredIf(value); err != nil {
 		return nil, derp.Wrap(err, location, "Validating `required-if` fields", typeName(value))
@@ -36,4 +41,16 @@ func Normalize(schema Schema, value any) ([]string, error) {
 // of every rewritten value, or an error when the value cannot be made to conform.
 func (schema Schema) Normalize(value any) ([]string, error) {
 	return Normalize(schema, value)
+}
+
+// isSingleValue returns TRUE if the element describes one value, not a map, struct, or list
+func isSingleValue(element Element) bool {
+
+	switch element.(type) {
+
+	case Boolean, Integer, Number, String:
+		return true
+	}
+
+	return false
 }
