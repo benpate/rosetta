@@ -74,11 +74,14 @@ func SliceOfMapOk(value any) ([]map[string]any, bool) {
 
 	case reflect.Array, reflect.Slice:
 		result := make([]map[string]any, valueOf.Len())
+		allOk := true
 		for index := 0; index < valueOf.Len(); index++ {
-			result[index] = MapOfAny(valueOf.Index(index))
+			item, ok := MapOfAnyOk(valueOf.Index(index))
+			result[index] = item
+			allOk = allOk && ok
 		}
 
-		return result, true
+		return result, allOk
 	}
 
 	// A value that presents itself as an array is read through that interface

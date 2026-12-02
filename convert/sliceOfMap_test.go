@@ -74,3 +74,28 @@ func TestSliceOfMap_Other(t *testing.T) {
 	require.False(t, ok)
 	require.Equal(t, expected, result)
 }
+
+// TestSliceOfMapOk_ReflectedItems proves that a slice read by reflection is a
+// match only when every one of its items is a map.
+func TestSliceOfMapOk_ReflectedItems(t *testing.T) {
+
+	type namedMap map[string]any
+
+	t.Run("items that are not maps", func(t *testing.T) {
+		for _, input := range []any{[]string{"a", "b"}, []int{1, 2}, [2]bool{true, false}} {
+			result, ok := SliceOfMapOk(input)
+			require.False(t, ok, "%T", input)
+			require.Len(t, result, 2, "%T", input)
+		}
+	})
+
+	t.Run("items that are maps", func(t *testing.T) {
+		expected := []map[string]any{{"a": 1}}
+
+		for _, input := range []any{[]namedMap{{"a": 1}}, []map[string]int{{"a": 1}}, [1]map[string]any{{"a": 1}}} {
+			result, ok := SliceOfMapOk(input)
+			require.True(t, ok, "%T", input)
+			require.Equal(t, expected, result, "%T", input)
+		}
+	})
+}
