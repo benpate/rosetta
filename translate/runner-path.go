@@ -39,7 +39,8 @@ func (runner pathRunner) Execute(sourceSchema schema.Schema, sourceObject any, t
 	// Get the source value from the source object
 	sourceValue, err := sourceSchema.Get(sourceObject, runner.Path)
 
-	if err == nil {
+	// A source that holds nil is written as a missing one is.  deepcopy refuses to copy nil.
+	if (err == nil) && (sourceValue != nil) {
 
 		// Make a deep copy of the source (to prevent pointer shenanigans). This moves to
 		// rosetta/deep once it can copy pointers and structs; see AGENTS.md.
