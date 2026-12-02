@@ -91,6 +91,9 @@ func SliceOfAnyOk(value any) ([]any, bool) {
 
 	case []Stringer:
 		return makeSliceOfAnyOk(typed)
+
+	case SliceOfStringer:
+		return makeSliceOfAnyOk(typed.SliceOfString())
 	}
 
 	// Use reflection to see if this is even aa array/slice
