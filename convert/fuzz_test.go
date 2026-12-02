@@ -2,6 +2,7 @@ package convert
 
 import (
 	"math"
+	"math/big"
 	"strings"
 	"testing"
 )
@@ -166,13 +167,14 @@ func FuzzFloatIntRoundTrip(f *testing.F) {
 	f.Add((int64(1) << 53) + 1)
 	f.Add(int64(math.MaxInt64))
 	f.Add(int64(math.MinInt64))
+	f.Add(int64(1) << 60)
+	f.Add((int64(1) << 60) + 1)
 
 	f.Fuzz(func(t *testing.T, value int64) {
 
-		// An int64 is exactly representable in float64 exactly when its magnitude
-		// is at most 2^53. Ok must agree with that, in both directions.
-		const maxExact = int64(1) << 53
-		exact := value >= -maxExact && value <= maxExact
+		// An int64 is exactly representable when the float64 it converts to names the same
+		// integer. big.Float compares the two without converting back to an int64.
+		exact := new(big.Float).SetInt64(value).Cmp(big.NewFloat(float64(value))) == 0
 
 		if _, ok := FloatOk(value, -1); ok != exact {
 			t.Fatalf("FloatOk(%d): ok=%v, want %v (exactly representable)", value, ok, exact)

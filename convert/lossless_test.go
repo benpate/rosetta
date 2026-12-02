@@ -290,10 +290,16 @@ func TestLossless_SliceScalars(t *testing.T) {
 		require.False(t, ok)
 	}
 
-	// An Inter beyond float64 integer precision -> lossy float slice.
+	// An Inter that a float64 has to round -> lossy float slice.
+	{
+		_, ok := SliceOfFloatOk(customInter((1 << 60) + 1))
+		require.False(t, ok)
+	}
+
+	// A large Inter that a float64 holds exactly is lossless.
 	{
 		_, ok := SliceOfFloatOk(customInter(1 << 60))
-		require.False(t, ok)
+		require.True(t, ok)
 	}
 
 	// A small Inter is lossless.

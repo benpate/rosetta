@@ -30,8 +30,8 @@ func FloatDefault(value any, defaultValue float64) float64 {
 // Conversion Rules:
 // Nils return default value and Ok=false
 // Bools map losslessly to 0/1 with Ok=true
-// Floats and small integers convert with Ok=true; integer magnitudes above 2^53 cannot be
-// represented exactly and are lossy (Ok=false)
+// Floats and integers convert with Ok=true when the float64 holds the same value. Above 2^53
+// a float64 skips some integers, and one that it rounds is lossy (Ok=false)
 // String values are parsed as a float64; a clean parse is lossless (Ok=true), otherwise the
 // default value is returned with Ok=false
 // A slice of length 1 carries the Ok of its single element; an empty or longer slice is lossy (Ok=false)
@@ -52,8 +52,7 @@ func FloatOk(value any, defaultValue float64) (float64, bool) {
 		return 0, true
 
 	case int:
-		// Magnitudes above 2^53 cannot be represented exactly in a float64,
-		// so the conversion is lossy.
+		// Above 2^53 a float64 skips some integers, and a rounded one is lossy.
 		return float64(v), int64IsExactFloat64(int64(v))
 
 	case int8:
@@ -66,8 +65,7 @@ func FloatOk(value any, defaultValue float64) (float64, bool) {
 		return float64(v), true
 
 	case int64:
-		// Magnitudes above 2^53 cannot be represented exactly in a float64,
-		// so the conversion is lossy.
+		// Above 2^53 a float64 skips some integers, and a rounded one is lossy.
 		return float64(v), int64IsExactFloat64(v)
 
 	case float32:
@@ -134,11 +132,15 @@ func isWholeNumber(value float64) bool {
 	return value == math.Floor(value)
 }
 
-// maxExactFloat64Int is 2^53, the largest magnitude for which every integer is
-// exactly representable in a float64. Beyond it, integer-to-float64 conversions lose precision.
-const maxExactFloat64Int = int64(1) << 53
-
 // int64IsExactFloat64 reports whether an int64 can be represented exactly as a float64.
 func int64IsExactFloat64(value int64) bool {
-	return value >= -maxExactFloat64Int && value <= maxExactFloat64Int
+
+	asFloat := float64(value)
+
+	// RULE: 2^63 is one past the largest int64, so converting it back is undefined.
+	if asFloat >= 0x1p63 {
+		return false
+	}
+
+	return int64(asFloat) == value
 }
