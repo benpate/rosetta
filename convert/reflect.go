@@ -1,6 +1,9 @@
 package convert
 
-import "reflect"
+import (
+	"math"
+	"reflect"
+)
 
 // ReflectValue returns the reflect.Value of the given argument.
 // If the argument is already a reflect.Value, then it is returned as-is.
@@ -76,16 +79,40 @@ func isMissing(value any) bool {
 // The boolean result value returns TRUE if successful.  FALSE otherwise
 func BaseTypeOK(value any) (any, bool) {
 
-	switch reflectValue := ReflectValue(value); reflectValue.Kind() {
+	reflectValue := ReflectValue(value)
+
+	// Unwrap a value held as `any` or behind a pointer.  A nil one holds no base type.
+	for (reflectValue.Kind() == reflect.Interface) || (reflectValue.Kind() == reflect.Pointer) {
+
+		if reflectValue.IsNil() {
+			return nil, false
+		}
+
+		reflectValue = reflectValue.Elem()
+	}
+
+	switch reflectValue.Kind() {
 
 	case reflect.Bool:
 		return reflectValue.Bool(), true
 
-	case reflect.Int:
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32:
 		return int(reflectValue.Int()), true
 
 	case reflect.Int64:
 		return reflectValue.Int(), true
+
+	case reflect.Uint8, reflect.Uint16, reflect.Uint32:
+		return int(reflectValue.Uint()), true
+
+	case reflect.Uint, reflect.Uint64, reflect.Uintptr:
+
+		// RULE: A value too large for an int64 is refused, never wrapped to a negative number
+		if reflectValue.Uint() > math.MaxInt64 {
+			return nil, false
+		}
+
+		return baseUint(reflectValue), true
 
 	case reflect.Float32:
 		return float32(reflectValue.Float()), true
@@ -110,8 +137,16 @@ func BaseTypeOK(value any) (any, bool) {
 	case reflect.Map:
 		result := make(map[string]any)
 		for _, key := range reflectValue.MapKeys() {
+
+			// Name the key by its value: reflect's own String() gives "<int Value>" for every int
+			keyName, ok := StringOk(key, "")
+
+			if !ok {
+				return nil, false
+			}
+
 			if value, ok := BaseTypeOK(reflectValue.MapIndex(key)); ok {
-				result[key.String()] = value
+				result[keyName] = value
 			} else {
 				return nil, false
 			}
@@ -123,4 +158,15 @@ func BaseTypeOK(value any) (any, bool) {
 
 	// Fall through is failure
 	return nil, false
+}
+
+// baseUint returns an unsigned value that fits an int64 as an int when its kind is uint, and as
+// an int64 otherwise
+func baseUint(value reflect.Value) any {
+
+	if (value.Kind() == reflect.Uint) && (value.Uint() <= math.MaxInt) {
+		return int(value.Uint())
+	}
+
+	return int64(value.Uint())
 }
