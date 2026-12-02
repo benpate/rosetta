@@ -92,8 +92,8 @@ func (runner *conditionRunner) populate(condition string, thenRules []map[string
 
 	const location = "rosetta.translate.conditionRunner.UnmarshalMap"
 
-	// Parse Condition
-	conditionTemplate, err := template.New("").Parse(condition)
+	// Parse Condition, with the same funcmap that the Condition constructor uses
+	conditionTemplate, err := template.New("").Funcs(funcmap.All()).Parse(condition)
 
 	if err != nil {
 		return derp.Internal(location, "Error parsing `if` condition template", describe.TemplateParse(err))
