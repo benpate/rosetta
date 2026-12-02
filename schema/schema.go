@@ -106,6 +106,14 @@ func (schema Schema) Validate(value any) (bool, error) {
 // ValidateRequiredIf returns an error if any conditionally-required field in the
 // schema is missing while its condition is true.
 func (schema Schema) ValidateRequiredIf(value any) error {
+
+	const location = "schema.Schema.ValidateRequiredIf"
+
+	// RULE: Schema element cannot be nil
+	if isNil(schema.Element) {
+		return derp.Internal(location, "Schema must not be nil")
+	}
+
 	return schema.Element.validateRequiredIf(schema, list.ByDot(""), value)
 }
 
@@ -211,6 +219,12 @@ func (schema *Schema) Inherit(parent Schema) {
 
 // AllProperties returns a flat map of the named properties in this schema, keyed by dotted path
 func (schema *Schema) AllProperties() ElementMap {
+
+	// RULE: A schema with no element has no properties
+	if isNil(schema.Element) {
+		return ElementMap{}
+	}
+
 	return schema.Element.AllProperties()
 }
 

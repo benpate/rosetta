@@ -9,6 +9,14 @@ import (
 // Get retrieves a generic value from the object.  It never returns a schema default: a read past
 // the end of a list returns the zero value of the path's element, and a missing value is an error.
 func (schema Schema) Get(object any, path string) (any, error) {
+
+	const location = "schema.Schema.Get"
+
+	// RULE: Schema element cannot be nil
+	if isNil(schema.Element) {
+		return nil, derp.Internal(location, "Schema must not be nil")
+	}
+
 	return getPropertyRecursive(schema.Element, object, path)
 }
 
