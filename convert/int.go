@@ -94,6 +94,11 @@ func IntOk(value any, defaultValue int) (int, bool) {
 		return int(v), true
 
 	case float32:
+		// RULE: NaN is not a number, so it has no integer value. It takes the default.
+		if math.IsNaN(float64(v)) {
+			return defaultValue, false
+		}
+
 		// float(math.MaxInt) rounds UP to the next power of two, so a plain `> MaxInt` lets that
 		// boundary value slip through and overflow. Compare against the exact 2^(N-1) boundary with >=.
 		if float64(v) >= maxIntAsFloat {
@@ -107,6 +112,10 @@ func IntOk(value any, defaultValue int) (int, bool) {
 		return int(v), isWholeNumber(float64(v))
 
 	case float64:
+		if math.IsNaN(v) {
+			return defaultValue, false
+		}
+
 		if v >= maxIntAsFloat {
 			return math.MaxInt, false
 		}

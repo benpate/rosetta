@@ -78,6 +78,11 @@ func Int64Ok(value any, defaultValue int64) (int64, bool) {
 		return int64(v), true
 
 	case float32:
+		// RULE: NaN is not a number, so it has no integer value. It takes the default.
+		if math.IsNaN(float64(v)) {
+			return defaultValue, false
+		}
+
 		// math.MaxInt64 rounds UP to 2^63 as a float, so a plain `> MaxInt64` lets 2^63 slip
 		// through and overflow. Compare against the 2^63 power-of-two boundary with >= instead.
 		if float64(v) >= maxInt64AsFloat {
@@ -91,6 +96,10 @@ func Int64Ok(value any, defaultValue int64) (int64, bool) {
 		return int64(v), isWholeNumber(float64(v))
 
 	case float64:
+		if math.IsNaN(v) {
+			return defaultValue, false
+		}
+
 		if v >= maxInt64AsFloat {
 			return math.MaxInt64, false
 		}

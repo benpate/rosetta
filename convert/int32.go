@@ -92,6 +92,11 @@ func Int32Ok(value any, defaultValue int32) (int32, bool) {
 		return int32(v), true
 
 	case float32:
+		// RULE: NaN is not a number, so it has no integer value. It takes the default.
+		if math.IsNaN(float64(v)) {
+			return defaultValue, false
+		}
+
 		// float32(math.MaxInt32) rounds UP to 2^31, so a plain `> MaxInt32` lets 2^31 slip through
 		// and overflow. Compare against the exact 2^31 boundary with >= instead.
 		if float64(v) >= maxInt32AsFloat {
@@ -105,6 +110,10 @@ func Int32Ok(value any, defaultValue int32) (int32, bool) {
 		return int32(v), isWholeNumber(float64(v))
 
 	case float64:
+		if math.IsNaN(v) {
+			return defaultValue, false
+		}
+
 		if v >= maxInt32AsFloat {
 			return math.MaxInt32, false
 		}
