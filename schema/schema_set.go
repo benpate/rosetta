@@ -20,6 +20,12 @@ func (schema Schema) Set(object any, path string, value any) error {
 		return derp.Validation("Field path is too deep", location, maxPathSegments)
 	}
 
+	// RULE: A path comes from the client (a form field's name), and the errors below repeat it,
+	// so its length is bounded here.  This error never repeats it.
+	if len(path) > maxPathLength {
+		return derp.Validation("Field path is too long", location, maxPathLength)
+	}
+
 	// RULE: An unknown path is a client-input problem (a form posting a field the schema
 	// does not define), so it is a validation error that names the field -- not a 400.
 	// A path with an empty segment ("name.") names no field at all.
@@ -60,7 +66,7 @@ func (schema Schema) SetAll(object any, values map[string]any) error {
 
 		// Try to set the value in the object.
 		if err := schema.Set(object, path, value); err != nil {
-			return derp.Wrap(err, location, "Setting value", path, typeName(value))
+			return derp.Wrap(err, location, "Setting value", pathDetail(path), typeName(value))
 		}
 	}
 
@@ -84,7 +90,7 @@ func (schema Schema) SetURLValues(object any, values url.Values) error {
 
 		// Try to set the value in the object
 		if err := schema.Set(object, path, value); err != nil {
-			return derp.Wrap(err, location, "Setting value", path, typeName(value))
+			return derp.Wrap(err, location, "Setting value", pathDetail(path), typeName(value))
 		}
 	}
 
@@ -95,6 +101,17 @@ func (schema Schema) SetURLValues(object any, values url.Values) error {
 
 	// Success!!
 	return nil
+}
+
+// pathDetail returns a path as an error detail: whole when Set would accept its length, and
+// otherwise as its length alone, because a client chooses a path and an error log stores it
+func pathDetail(path string) string {
+
+	if len(path) <= maxPathLength {
+		return path
+	}
+
+	return "path of " + convert.String(len(path)) + " bytes"
 }
 
 // SetProperty sets the value at the specified path within the object according to the provided schema
