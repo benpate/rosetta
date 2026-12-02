@@ -75,10 +75,10 @@ func StringOk(value any, defaultValue string) (string, bool) {
 		return strconv.FormatInt(v, 10), true
 
 	case float32:
-		return floatToString(float64(v))
+		return floatToString(float64(v), 32)
 
 	case float64:
-		return floatToString(v)
+		return floatToString(v, 64)
 
 	case string:
 		return v, true
@@ -114,7 +114,7 @@ func StringOk(value any, defaultValue string) (string, bool) {
 		return strconv.FormatInt(v.Int64(), 10), true
 
 	case Floater:
-		return floatToString(v.Float())
+		return floatToString(v.Float(), 64)
 
 	case Hexer:
 		return v.Hex(), true
@@ -135,9 +135,9 @@ func StringOk(value any, defaultValue string) (string, bool) {
 	return defaultValue, false
 }
 
-// floatToString formats a whole number with no decimals, and any other float64
-// with two. It is lossless only when the result parses back to the original value.
-func floatToString(value float64) (string, bool) {
+// floatToString formats a whole number with no decimals, and any other float with two. It is
+// lossless only when the result parses back, at the original bit size, to the original value.
+func floatToString(value float64, bitSize int) (string, bool) {
 
 	// Whole numbers format as integers, so that integer parsers accept them
 	if value == math.Trunc(value) {
@@ -145,7 +145,7 @@ func floatToString(value float64) (string, bool) {
 	}
 
 	result := strconv.FormatFloat(value, 'f', 2, 64)
-	roundTrip, _ := strconv.ParseFloat(result, 64)
+	roundTrip, _ := strconv.ParseFloat(result, bitSize)
 	return result, roundTrip == value
 }
 
