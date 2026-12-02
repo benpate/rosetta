@@ -215,6 +215,11 @@ func setPointerChild(
 		return createListItem(object, childElement, head, tail, value)
 	}
 
+	// RULE: A path cannot continue through a single value.  Report it as enterChild does
+	if (tail != "") && pointsToScalar(subPointer) {
+		return derp.Validation("Expected a map or a list", "schema.setPointerChild", typeName(subPointer))
+	}
+
 	if err := SetProperty(childElement, subPointer, tail, value); err != nil {
 		return err
 	}
@@ -225,6 +230,25 @@ func setPointerChild(
 	}
 
 	return nil
+}
+
+// pointsToScalar returns TRUE if the pointer leads to a single value: a string, a number, or a
+// bool, either as the field's own type or held in an `any` field
+func pointsToScalar(pointer any) bool {
+
+	target := reflect.ValueOf(pointer)
+
+	for (target.Kind() == reflect.Pointer) || (target.Kind() == reflect.Interface) {
+
+		// A nil pointer or an empty `any` holds nothing to judge
+		if target.IsNil() {
+			return false
+		}
+
+		target = target.Elem()
+	}
+
+	return kindOf(target.Type()) == kindScalar
 }
 
 // isMissing returns TRUE for nil, and for a nil map, slice, pointer, or interface
