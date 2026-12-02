@@ -49,7 +49,7 @@ func Int32Default(value any, defaultValue int32) int32 {
 // All other values return the default value with Ok=false
 func Int32Ok(value any, defaultValue int32) (int32, bool) {
 
-	if isNil(value) {
+	if isMissing(value) {
 		return defaultValue, false
 	}
 
@@ -149,6 +149,9 @@ func Int32Ok(value any, defaultValue int32) (int32, bool) {
 	// Use standard interfaces, if available
 	case Inter:
 		return Int32Ok(v.Int(), defaultValue)
+
+	case Int64er:
+		return Int32Ok(v.Int64(), defaultValue)
 
 	case Floater:
 		return Int32Ok(v.Float(), defaultValue)

@@ -42,7 +42,7 @@ func StringDefault(value any, defaultValue string) string {
 func StringOk(value any, defaultValue string) (string, bool) {
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
-	if isNil(value) {
+	if isMissing(value) {
 		return defaultValue, false
 	}
 
@@ -109,6 +109,9 @@ func StringOk(value any, defaultValue string) (string, bool) {
 
 	case Inter:
 		return strconv.FormatInt(int64(v.Int()), 10), true
+
+	case Int64er:
+		return strconv.FormatInt(v.Int64(), 10), true
 
 	case Floater:
 		return floatToString(v.Float())

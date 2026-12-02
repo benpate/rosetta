@@ -58,7 +58,7 @@ func IntDefault(value any, defaultValue int) int {
 // All other values return the default value with Ok=false
 func IntOk(value any, defaultValue int) (int, bool) {
 
-	if isNil(value) {
+	if isMissing(value) {
 		return defaultValue, false
 	}
 
@@ -151,6 +151,9 @@ func IntOk(value any, defaultValue int) (int, bool) {
 	// Use standard interfaces, if available
 	case Inter:
 		return v.Int(), true
+
+	case Int64er:
+		return IntOk(v.Int64(), defaultValue)
 
 	case Floater:
 		// Delegate to the float64 case so out-of-range values are clamped and reported as Ok=false.

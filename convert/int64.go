@@ -49,7 +49,7 @@ func Int64Default(value any, defaultValue int64) int64 {
 // All other values return the default value with Ok=false
 func Int64Ok(value any, defaultValue int64) (int64, bool) {
 
-	if isNil(value) {
+	if isMissing(value) {
 		return defaultValue, false
 	}
 
@@ -131,6 +131,9 @@ func Int64Ok(value any, defaultValue int64) (int64, bool) {
 		return Int64Ok(Interface(v), defaultValue)
 
 	// Use standard interfaces, if available
+	case Int64er:
+		return v.Int64(), true
+
 	case Inter:
 		return Int64Ok(v.Int(), defaultValue)
 

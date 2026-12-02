@@ -57,6 +57,21 @@ func isNil(value any) bool {
 	return reflect.ValueOf(value).IsNil()
 }
 
+// isMissing returns TRUE if there is no value to convert: nil, a nil pointer, or a nullable
+// value (such as a null.Int) that was never set
+func isMissing(value any) bool {
+
+	if isNil(value) {
+		return true
+	}
+
+	if nuller, ok := value.(Nuller); ok {
+		return nuller.IsNull()
+	}
+
+	return false
+}
+
 // BaseTypeOK attempts to convert a value into a base type (bool, int, float, string, slice, map).
 // The boolean result value returns TRUE if successful.  FALSE otherwise
 func BaseTypeOK(value any) (any, bool) {

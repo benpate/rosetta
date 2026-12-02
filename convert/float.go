@@ -39,7 +39,7 @@ func FloatDefault(value any, defaultValue float64) float64 {
 // All other values return the default value with Ok=false
 func FloatOk(value any, defaultValue float64) (float64, bool) {
 
-	if isNil(value) {
+	if isMissing(value) {
 		return defaultValue, false
 	}
 
@@ -111,6 +111,9 @@ func FloatOk(value any, defaultValue float64) (float64, bool) {
 	case Inter:
 		i := int64(v.Int())
 		return float64(i), int64IsExactFloat64(i)
+
+	case Int64er:
+		return FloatOk(v.Int64(), defaultValue)
 
 	case Floater:
 		return v.Float(), true
