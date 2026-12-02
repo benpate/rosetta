@@ -102,7 +102,7 @@ func URI(arg string) StringFormat {
 // opaque values like "mailto:" addresses and "urn:" references that have no host.
 func URL(arg string) StringFormat {
 
-	validSchemes := []string{"http", "https", "mailto"}
+	validSchemes := []string{"http", "https"}
 
 	return func(value string) (string, error) {
 

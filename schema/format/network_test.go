@@ -117,6 +117,8 @@ func TestURL(t *testing.T) {
 		"ftp://example.com/file.txt", // scheme is not http or https
 		"wss://example.com/socket",   // scheme is not http or https
 		"mailto:user@example.com",    // opaque URI: scheme but no host
+		"mailto://example.com",       // scheme is not http or https, though it has a host
+		"mailto://user@example.com",  // scheme is not http or https, though it has a host
 		"urn:isbn:0451450523",        // opaque URI: scheme but no host
 		"javascript:alert(1)",        // opaque URI: scheme but no host
 		"data:text/html,hello",       // opaque URI: scheme but no host
