@@ -368,12 +368,24 @@ func (m Any) GetSliceOfMap(name string) []Any {
 		return []Any{Any(typed)}
 
 	case *Any:
+
+		// NILCHECK: a nil pointer holds no map
+		if typed == nil {
+			return make([]Any, 0)
+		}
+
 		return []Any{*typed}
 
 	case []Any:
 		return typed
 
 	case *[]Any:
+
+		// NILCHECK: a nil pointer holds no list
+		if typed == nil {
+			return make([]Any, 0)
+		}
+
 		return *typed
 	}
 
