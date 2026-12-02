@@ -2,6 +2,7 @@ package translate
 
 import (
 	"fmt"
+	"reflect"
 	"text/template"
 
 	"github.com/benpate/derp"
@@ -89,8 +90,7 @@ func (runner forEachRunner) Execute(sourceSchema schema.Schema, sourceValue any,
 	for _, key := range sourceKeys {
 
 		// Get the value of the source array at the current index
-		sourcePath := list.ByDot(runner.SourcePath).PushTail(key).String()
-		sourceItemValue, _ := sourceSchema.Get(sourceValue, sourcePath)
+		sourceItemValue := runner.itemValue(sourceSchema, sourceValue, sourceArray, key)
 
 		// If the filter exists, and returns false, then skip this record
 		if runner.Filter != nil {
@@ -125,6 +125,27 @@ func (runner forEachRunner) Execute(sourceSchema schema.Schema, sourceValue any,
 	}
 
 	return nil
+}
+
+// itemValue returns one item of the source container.  A map is read by its key directly,
+// because a key joined into a path names a different value when the key contains a dot.
+func (runner forEachRunner) itemValue(sourceSchema schema.Schema, sourceValue any, container any, key string) any {
+
+	if items := reflect.ValueOf(container); (items.Kind() == reflect.Map) && (items.Type().Key().Kind() == reflect.String) {
+
+		item := items.MapIndex(reflect.ValueOf(key).Convert(items.Type().Key()))
+
+		if !item.IsValid() {
+			return nil
+		}
+
+		return item.Interface()
+	}
+
+	// A list is read through the schema, by its index
+	sourcePath := list.ByDot(runner.SourcePath).PushTail(key).String()
+	result, _ := sourceSchema.Get(sourceValue, sourcePath)
+	return result
 }
 
 // itemElement returns the element of each item in the source at path: an Array's items, an
