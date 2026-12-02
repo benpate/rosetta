@@ -78,14 +78,16 @@ func isMultipleOfFloat[T constraints.Float](value, multipleOf T) bool {
 		return true
 	}
 
-	// Round the quotient to the nearest integer and confirm it reproduces the value. A direct
-	// math.Mod(value, multipleOf) == 0 check fails for exact decimal multiples (math.Mod(0.3, 0.1)
-	// is ~0.0999... not 0) because neither operand is representable exactly in float64, so we
-	// compare with a tolerance scaled to the magnitude of the value instead.
-	v := float64(value)
-	step := float64(multipleOf)
-	rounded := math.Round(v/step) * step
-	return math.Abs(v-rounded) <= 1e-9*math.Max(1, math.Abs(v))
+	// math.Mod cannot be used: math.Mod(0.3, 0.1) is ~0.0999, because neither operand is exact
+	// in float64.  Measure how far the quotient sits from a whole number instead.
+	quotient := float64(value) / float64(multipleOf)
+	distance := math.Abs(quotient - math.Round(quotient))
+
+	// The division is wrong by a few units in the last place, which grows with the QUOTIENT.
+	// Below about 1e6 a fixed allowance is larger, and forgives a value built by arithmetic.
+	tolerance := math.Max(multipleOfTolerance, 4*floatEpsilon*math.Abs(quotient))
+
+	return distance <= tolerance
 }
 
 // notMultipleOfFloat returns TRUE when the value is not a multiple of multipleOf, within the
