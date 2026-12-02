@@ -50,25 +50,13 @@ func MapOfIntOk(value any) (map[string]int, bool) {
 
 	case map[string]int64:
 		// int64 -> int narrows on 32-bit platforms; route through Int so large values clamp instead of truncating.
-		result := make(map[string]int, len(typed))
-		for key, value := range typed {
-			result[key] = Int(value)
-		}
-		return result, true
+		return mapOfIntFrom(typed)
 
 	case map[string]any:
-		result := make(map[string]int, len(typed))
-		for key, value := range typed {
-			result[key] = Int(value)
-		}
-		return result, false
+		return mapOfIntFrom(typed)
 
 	case map[string]string:
-		result := make(map[string]int, len(typed))
-		for key, value := range typed {
-			result[key] = Int(value)
-		}
-		return result, false
+		return mapOfIntFrom(typed)
 
 	case reflect.Value:
 		return MapOfIntOk(Interface(typed))
@@ -80,17 +68,33 @@ func MapOfIntOk(value any) (map[string]int, bool) {
 	// Last chance, try reflection
 	if valueOf := reflect.ValueOf(value); valueOf.Type().Kind() == reflect.Map {
 
-		result := make(map[string]int)
+		result := make(map[string]int, valueOf.Len())
+		allOk := true
 
 		for _, reflectKey := range valueOf.MapKeys() {
-			key := String(reflectKey)
-			value := Int(valueOf.MapIndex(reflectKey).Interface())
-			result[key] = value
+			item, ok := IntOk(valueOf.MapIndex(reflectKey).Interface(), 0)
+			result[String(reflectKey)] = item
+			allOk = allOk && ok
 		}
 
-		return result, true
+		return result, allOk
 	}
 
 	// Fall through means conversion failed
 	return make(map[string]int), false
+}
+
+// mapOfIntFrom converts every value in a map, and returns TRUE only if every one converted without loss.
+func mapOfIntFrom[V any](values map[string]V) (map[string]int, bool) {
+
+	result := make(map[string]int, len(values))
+	allOk := true
+
+	for key, value := range values {
+		item, ok := IntOk(value, 0)
+		result[key] = item
+		allOk = allOk && ok
+	}
+
+	return result, allOk
 }

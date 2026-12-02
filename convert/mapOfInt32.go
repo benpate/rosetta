@@ -26,11 +26,7 @@ func MapOfInt32Ok(value any) (map[string]int32, bool) {
 
 	case map[string]int:
 		// int is 64-bit on most platforms; route through Int32 so large values clamp instead of truncating.
-		result := make(map[string]int32, len(typed))
-		for key, value := range typed {
-			result[key] = Int32(value)
-		}
-		return result, true
+		return mapOfInt32From(typed)
 
 	case map[string]int8:
 		result := make(map[string]int32, len(typed))
@@ -50,25 +46,13 @@ func MapOfInt32Ok(value any) (map[string]int32, bool) {
 		return typed, true
 
 	case map[string]int64:
-		result := make(map[string]int32, len(typed))
-		for key, value := range typed {
-			result[key] = Int32(value)
-		}
-		return result, true
+		return mapOfInt32From(typed)
 
 	case map[string]any:
-		result := make(map[string]int32, len(typed))
-		for key, value := range typed {
-			result[key] = Int32(value)
-		}
-		return result, false
+		return mapOfInt32From(typed)
 
 	case map[string]string:
-		result := make(map[string]int32, len(typed))
-		for key, value := range typed {
-			result[key] = Int32(value)
-		}
-		return result, false
+		return mapOfInt32From(typed)
 
 	case reflect.Value:
 		return MapOfInt32Ok(Interface(typed))
@@ -80,17 +64,33 @@ func MapOfInt32Ok(value any) (map[string]int32, bool) {
 	// Last chance, try reflection
 	if valueOf := reflect.ValueOf(value); valueOf.Type().Kind() == reflect.Map {
 
-		result := make(map[string]int32)
+		result := make(map[string]int32, valueOf.Len())
+		allOk := true
 
 		for _, reflectKey := range valueOf.MapKeys() {
-			key := String(reflectKey)
-			value := Int32(valueOf.MapIndex(reflectKey).Interface())
-			result[key] = value
+			item, ok := Int32Ok(valueOf.MapIndex(reflectKey).Interface(), 0)
+			result[String(reflectKey)] = item
+			allOk = allOk && ok
 		}
 
-		return result, true
+		return result, allOk
 	}
 
 	// Fall through means conversion failed
 	return make(map[string]int32), false
+}
+
+// mapOfInt32From converts every value in a map, and returns TRUE only if every one converted without loss.
+func mapOfInt32From[V any](values map[string]V) (map[string]int32, bool) {
+
+	result := make(map[string]int32, len(values))
+	allOk := true
+
+	for key, value := range values {
+		item, ok := Int32Ok(value, 0)
+		result[key] = item
+		allOk = allOk && ok
+	}
+
+	return result, allOk
 }
