@@ -364,6 +364,9 @@ func (m Any) GetSliceOfMap(name string) []Any {
 	case Any:
 		return []Any{typed}
 
+	case map[string]any:
+		return []Any{Any(typed)}
+
 	case *Any:
 		return []Any{*typed}
 
@@ -389,6 +392,13 @@ func (m Any) GetSliceOfMap(name string) []Any {
 func (m Any) GetSliceOfPlainMap(name string) []map[string]any {
 
 	switch typed := m[name].(type) {
+
+	// A single object is a list of one
+	case Any:
+		return []map[string]any{typed}
+
+	case map[string]any:
+		return []map[string]any{typed}
 
 	case []Any:
 		result := make([]map[string]any, len(typed))
