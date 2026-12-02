@@ -74,3 +74,24 @@ func FuzzCanonical(f *testing.F) {
 		require.Equal(t, result, again, input)
 	})
 }
+
+// TestCanonical_NeverLongerThanParseReads pins that a canonical tag can always be parsed
+// again, because canonicalizing can lengthen a tag ("sh" becomes "sr-Latn")
+func TestCanonical_NeverLongerThanParseReads(t *testing.T) {
+
+	// 61 bytes as written, and 66 once "sh" is canonical
+	lengthens := "sh-1901-1994-1996-alalc97-aluku-ao1990-arevela-baku1926-biske"
+	require.LessOrEqual(t, len(lengthens), maxTagLength)
+
+	_, ok := Canonical(lengthens)
+	require.False(t, ok, "a tag whose canonical form is too long is refused the first time")
+
+	// A tag that lengthens and still fits is canonical after one pass
+	first, ok := Canonical("sh-1901")
+	require.True(t, ok)
+	require.Equal(t, "sr-Latn-1901", first)
+
+	second, ok := Canonical(first)
+	require.True(t, ok)
+	require.Equal(t, first, second)
+}

@@ -33,5 +33,11 @@ func Parse(value string) (language.Tag, bool) {
 		return language.Und, false
 	}
 
+	// RULE: The canonical form must also fit, or Parse would refuse its own result.  It can
+	// be longer than the value as written, because "sh" becomes "sr-Latn"
+	if len(tag.String()) > maxTagLength {
+		return language.Und, false
+	}
+
 	return tag, true
 }
