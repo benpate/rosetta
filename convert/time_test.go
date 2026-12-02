@@ -1,6 +1,7 @@
 package convert
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -80,4 +81,28 @@ func TestTimeWithLocale(t *testing.T) {
 	result, ok := TimeWithLocale("2022-09-25T14:50:32.000Z")
 	require.True(t, ok)
 	require.Equal(t, time.Date(2022, 9, 25, 14, 50, 32, 0, time.UTC), result)
+}
+
+// TestTimeOk_Float64 proves that a whole float64, which is how JSON decodes a Unix timestamp,
+// is read as one, and that a float with no integer value is refused.
+func TestTimeOk_Float64(t *testing.T) {
+
+	expected := time.Date(2023, 11, 14, 22, 13, 20, 0, time.UTC)
+
+	result, ok := TimeOk(float64(1700000000), time.Time{})
+	require.True(t, ok)
+	require.Equal(t, expected, result)
+
+	// Milliseconds are recognized just as they are for an int64
+	result, ok = TimeOk(float64(1700000000000), time.Time{})
+	require.True(t, ok)
+	require.Equal(t, expected, result)
+
+	fallback := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	for _, input := range []float64{1700000000.5, math.NaN(), math.Inf(1), 1e300} {
+		result, ok := TimeOk(input, fallback)
+		require.False(t, ok, "%v", input)
+		require.Equal(t, fallback, result)
+	}
 }

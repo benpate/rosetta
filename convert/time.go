@@ -11,7 +11,7 @@ import (
 const secondsThreshold = 3000000000
 
 // Time converts the value into a time.Time.
-// It works with time.Time, Timer, ToTimer, string, int, and int64 values.
+// It works with time.Time, Timer, ToTimer, string, int, int64, and whole float64 values.
 // If the passed value cannot be converted, then the zero time is returned.
 func Time(value any) time.Time {
 	result, _ := TimeOk(value, time.Time{})
@@ -19,7 +19,7 @@ func Time(value any) time.Time {
 }
 
 // TimeDefault converts the value into a time.Time.
-// It works with time.Time, Timer, ToTimer, string, int, and int64 values.
+// It works with time.Time, Timer, ToTimer, string, int, int64, and whole float64 values.
 // If the passed value cannot be converted, then the defaultValue is returned.
 func TimeDefault(value any, defaultValue time.Time) time.Time {
 	result, _ := TimeOk(value, defaultValue)
@@ -27,7 +27,7 @@ func TimeDefault(value any, defaultValue time.Time) time.Time {
 }
 
 // TimeOk converts the value into a time.Time.
-// It works with time.Time, Timer, ToTimer, string, int, and int64 values.
+// It works with time.Time, Timer, ToTimer, string, int, int64, and whole float64 values.
 // It returns TRUE if the conversion was successful, and FALSE otherwise.
 func TimeOk(value any, defaultValue time.Time) (time.Time, bool) {
 
@@ -66,6 +66,14 @@ func TimeOk(value any, defaultValue time.Time) (time.Time, bool) {
 
 		// Otherwise the value is small enough to be seconds since the Unix epoch.
 		return time.Unix(typed, 0).In(time.UTC), true
+
+	case float64:
+
+		// JSON decodes every number as a float64, so a whole one is read as an integer
+		// timestamp. A fraction, NaN, or a value outside the int64 range is refused.
+		if seconds, ok := Int64Ok(typed, 0); ok {
+			return TimeOk(seconds, defaultValue)
+		}
 	}
 
 	return defaultValue, false
