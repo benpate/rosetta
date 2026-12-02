@@ -1,8 +1,17 @@
 package mapof
 
+import "reflect"
+
 // MapOfAny converts Any, Template, Bool, Float, Int, Int64, String, *Any, *Template, or a plain or
 // pointer map[string]X of those value types into a mapof.Any, and TRUE, or (nil, false) otherwise.
 func MapOfAny(value any) (Any, bool) {
+
+	// NILCHECK: a nil pointer holds no map to read
+	if valueOf := reflect.ValueOf(value); valueOf.Kind() == reflect.Pointer {
+		if valueOf.IsNil() {
+			return nil, false
+		}
+	}
 
 	switch typed := value.(type) {
 
