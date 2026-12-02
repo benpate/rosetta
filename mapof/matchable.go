@@ -130,7 +130,14 @@ func (m *Matchable[T]) Remove(key string) bool {
 
 // IsZeroValue returns TRUE if the named property is absent or holds a zero value.
 func (m Matchable[T]) IsZeroValue(name string) bool {
-	return compare.IsZero(m[name])
+
+	value, exists := m[name]
+
+	if !exists {
+		return true
+	}
+
+	return compare.IsZero(value)
 }
 
 // MapOfAny implements the convert.MapOfAnyGetter interface.

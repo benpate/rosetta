@@ -114,10 +114,10 @@ func TestMatchable_EqualNotEqual(t *testing.T) {
 
 func TestMatchable_IsZeroValue(t *testing.T) {
 	m := newTestMatchable()
-	// compare.IsZero does not recognize arbitrary struct types, so both a
-	// populated entry and a missing (zero-struct) entry report not-zero.
+	// compare.IsZero does not recognize arbitrary struct types, so a populated entry
+	// reports not-zero. A missing entry is zero whatever the type.
 	require.False(t, m.IsZeroValue("a"))
-	require.False(t, m.IsZeroValue("missing"))
+	require.True(t, m.IsZeroValue("missing"))
 }
 
 // REGRESSION: Matchable[T].MapOfAny used to call convert.MapOfAny(m). Matchable[T] is a

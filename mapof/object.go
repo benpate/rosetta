@@ -91,5 +91,12 @@ func (object *Object[T]) makeNotNil() {
 
 // IsZeroValue returns TRUE if the named property is absent or holds a zero value.
 func (object Object[T]) IsZeroValue(name string) bool {
-	return compare.IsZero(object[name])
+
+	value, exists := object[name]
+
+	if !exists {
+		return true
+	}
+
+	return compare.IsZero(value)
 }
