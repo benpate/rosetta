@@ -349,12 +349,12 @@ func (x Template) GetTimeOK(key string, data any) (value time.Time, ok bool) {
 }
 
 // evaluateScalar returns the value for the key as evaluateAny does, trimming the whitespace from a
-// rendered template so that it converts to a bool, number, or time.
+// string, rendered or not, so that it converts to a bool, number, or time.
 func (x Template) evaluateScalar(key string, data any) (any, bool) {
 
 	result, present := x.evaluateAny(key, data)
 
-	if text, isText := result.(string); isText && (data != nil) {
+	if text, isText := result.(string); isText {
 		return strings.TrimSpace(text), present
 	}
 
