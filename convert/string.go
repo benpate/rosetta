@@ -126,7 +126,7 @@ func StringOk(value any, defaultValue string) (string, bool) {
 		var buffer bytes.Buffer
 
 		if _, err := io.Copy(&buffer, v); err != nil {
-			return "", false
+			return defaultValue, false
 		}
 
 		return buffer.String(), true
