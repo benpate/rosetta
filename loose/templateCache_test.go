@@ -40,11 +40,34 @@ func TestCachedTemplate_CachesTemplates(t *testing.T) {
 	require.Equal(t, size, templateCacheSize.Load())
 }
 
-// TestCachedTemplate_SkipsPlainText requires that plain text and malformed templates are
-// returned as plain text, and never cached
+// TestCachedTemplate_CachesMalformed requires that a malformed template is returned as plain
+// text and cached, so that it is parsed once and not on every read
+func TestCachedTemplate_CachesMalformed(t *testing.T) {
+
+	const source = "/cache/malformed/{{.ID | nosuchfunc}}"
+
+	first := CachedTemplate(source)
+	require.False(t, first.IsTemplate())
+	require.Equal(t, source, first.String())
+
+	cached, ok := cachedTemplate(source)
+	require.True(t, ok)
+	require.Equal(t, first, cached)
+
+	// A second call is served from the cache, and does not grow it
+	size := templateCacheSize.Load()
+	require.Equal(t, first, CachedTemplate(source))
+	require.Equal(t, size, templateCacheSize.Load())
+
+	result, err := CachedTemplate(source).Execute(templateData{ID: "1"})
+	require.NoError(t, err)
+	require.Equal(t, source, result)
+}
+
+// TestCachedTemplate_SkipsPlainText requires that plain text is returned as it is, and never cached
 func TestCachedTemplate_SkipsPlainText(t *testing.T) {
 
-	for _, source := range []string{"", "off", "/cache/plain", "/cache/{{.ID | nosuchfunc}}"} {
+	for _, source := range []string{"", "off", "/cache/plain", "/cache/{{ unclosed", "/cache/}} backwards {{"} {
 
 		compiled := CachedTemplate(source)
 		require.False(t, compiled.IsTemplate(), source)

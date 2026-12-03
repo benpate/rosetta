@@ -25,8 +25,9 @@ func CachedTemplate(source string) Template {
 
 	compiled := NewTemplate(source)
 
-	// Plain text costs nothing to wrap, and would crowd real templates out of the cache
-	if !compiled.IsTemplate() {
+	// Plain text costs nothing to wrap, and would crowd real templates out of the cache.
+	// A malformed template is cached, because finding out that it is malformed costs a parse.
+	if !looksLikeTemplate(source) {
 		return compiled
 	}
 
