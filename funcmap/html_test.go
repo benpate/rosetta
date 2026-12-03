@@ -166,3 +166,21 @@ func TestHighlight_NeverMatchesInsideAnEntity(t *testing.T) {
 	require.Equal(t, template.HTML(`Tom <b class="highlight">&amp;</b> Jerry`), highlight("Tom & Jerry", "&"))
 	require.Equal(t, template.HTML(`<b class="highlight">a</b>b<b class="highlight">a</b>`), highlight("aba", "a"))
 }
+
+// TestAddQueryParams_BeforeTheFragment proves that parameters land in the query string, where
+// they used to be appended after the fragment and never reach the server.
+func TestAddQueryParams_BeforeTheFragment(t *testing.T) {
+
+	addQueryParams := All()["addQueryParams"].(func(string, string) string)
+
+	require.Equal(t, "/page?a=1#section", addQueryParams("a=1", "/page#section"))
+	require.Equal(t, "/page?b=2&a=1#section", addQueryParams("a=1", "/page?b=2#section"))
+	require.Equal(t, "https://x.com/page?a=1#", addQueryParams("a=1", "https://x.com/page#"))
+
+	// A question mark inside the fragment is not a query string
+	require.Equal(t, "/page?a=1#section?x", addQueryParams("a=1", "/page#section?x"))
+
+	// A URL with no fragment is unchanged
+	require.Equal(t, "/page?a=1", addQueryParams("a=1", "/page"))
+	require.Equal(t, "/page?b=2&a=1", addQueryParams("a=1", "/page?b=2"))
+}

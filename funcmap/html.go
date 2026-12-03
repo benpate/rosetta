@@ -19,11 +19,21 @@ import (
 // addHTMLFuncs registers the HTML, Markdown, and URL helpers in the template funcmap.
 func addHTMLFuncs(target map[string]any) {
 
+	// addQueryParams appends query parameters to a URL, ahead of any fragment
 	target["addQueryParams"] = func(extraParams string, url string) string {
-		if strings.Contains(url, "?") {
-			return url + "&" + extraParams
+
+		// RULE: A query string ends at the fragment, so the fragment is set aside and put back
+		url, fragment, hasFragment := strings.Cut(url, "#")
+
+		if hasFragment {
+			fragment = "#" + fragment
 		}
-		return url + "?" + extraParams
+
+		if strings.Contains(url, "?") {
+			return url + "&" + extraParams + fragment
+		}
+
+		return url + "?" + extraParams + fragment
 	}
 
 	// attr marks a string as a trusted HTML attribute, which html/template emits
