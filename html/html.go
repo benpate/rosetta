@@ -22,7 +22,7 @@ var (
 
 // init compiles the HTML-matching patterns used throughout this package.
 func init() {
-	findHTML = regexp.MustCompile(`(?i)<[A-Z]+.*?>`)
+	findHTML = regexp.MustCompile(`(?i)<[A-Z][^>]*>`)
 	spaces = regexp.MustCompile(`[[:space:]]+`)
 	breaks = regexp.MustCompile(`(?i)<br[^>]*>`)
 	paragraphs = regexp.MustCompile(`(?i)<\/p>`)

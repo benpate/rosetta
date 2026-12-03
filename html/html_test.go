@@ -129,3 +129,20 @@ func TestRemoveSpecialCharacters_DecodesOnce(t *testing.T) {
 	// A single level of encoding still decodes
 	require.Equal(t, `<b> "Tom" & 'Jerry' (C) ...`, RemoveSpecialCharacters("&lt;b&gt; &quot;Tom&quot; &amp; &#39;Jerry&#39; &copy; &hellip;"))
 }
+
+// TestIsHTML_TagAcrossLines proves that a tag is recognized when its attributes are split
+// across lines, where a line break inside the tag used to hide it.
+func TestIsHTML_TagAcrossLines(t *testing.T) {
+
+	require.True(t, IsHTML("<a\nhref=\"https://example.com\">link</a>"))
+	require.True(t, IsHTML("text\n<img\r\n  src=\"a.png\"\r\n  alt=\"\">"))
+	require.True(t, IsHTML("<p\n>"))
+
+	// Unchanged answers
+	require.True(t, IsHTML("<b>bold</b>"))
+	require.True(t, IsHTML("<BR>"))
+	require.False(t, IsHTML("1 < 2 and\n3 > 2"))
+	require.False(t, IsHTML("a <\nb>"))
+	require.False(t, IsHTML("<unclosed"))
+	require.False(t, IsHTML(""))
+}
