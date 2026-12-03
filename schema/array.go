@@ -40,7 +40,8 @@ func (element Array) validateRequiredIf(schema Schema, path list.List, globalVal
 
 	const location = "schema.Array.validateRequiredIf"
 
-	// If there is no `required-if` condition, then skip this step
+	// RULE: A `required-if` inside this Array's items is not supported, so this does not look
+	// for one. A condition is a path from the schema root, and cannot name "this item".
 	if element.RequiredIf == "" {
 		return nil
 	}

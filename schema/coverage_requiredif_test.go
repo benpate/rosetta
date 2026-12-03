@@ -157,3 +157,36 @@ func TestRequiredIf_Array_Nested(t *testing.T) {
 	inMap["array"] = sliceof.String{}
 	require.Error(t, schema.ValidateRequiredIf(&inMap))
 }
+
+// TestRequiredIf_Array_ItemConditionsAreNotEvaluated pins a documented limit: a `required-if`
+// on a field inside an Array's items is never evaluated, while the same condition on an Object
+// at a fixed path is.
+func TestRequiredIf_Array_ItemConditionsAreNotEvaluated(t *testing.T) {
+
+	item := Object{Properties: ElementMap{
+		"adapter": String{},
+		"bucket":  String{RequiredIf: "single.adapter is S3"},
+	}}
+
+	schema := New(Object{Properties: ElementMap{
+		"single": item,
+		"list":   Array{Items: item},
+	}})
+
+	// An Object at a fixed path: the condition is true and the field is empty, so it is required
+	fixed := mapof.Any{
+		"single": mapof.Any{"adapter": "S3", "bucket": ""},
+		"list":   sliceof.Any{},
+	}
+	err := schema.ValidateRequiredIf(&fixed)
+	require.Error(t, err)
+	require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
+	require.Contains(t, derp.RootMessage(err), "single.bucket is required")
+
+	// The same empty field inside a list item is not checked
+	listed := mapof.Any{
+		"single": mapof.Any{"adapter": "S3", "bucket": "present"},
+		"list":   sliceof.Any{mapof.Any{"adapter": "S3", "bucket": ""}},
+	}
+	require.NoError(t, schema.ValidateRequiredIf(&listed))
+}
