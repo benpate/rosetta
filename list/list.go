@@ -115,17 +115,26 @@ func SplitTail[T Stringlike](value T, delimiter byte) (T, string) {
 // At returns the list value at a particular index
 func At[T Stringlike](value T, delimiter byte, index int) string {
 
+	// RULE: A negative index names no item
+	if index < 0 {
+		return ""
+	}
+
+	// Step past one item at a time. A loop, because recursion overflows the stack on a long list.
+	for ; index > 0; index-- {
+
+		if IsEmpty(value) {
+			return ""
+		}
+
+		value = Tail(value, delimiter)
+	}
+
 	if IsEmpty(value) {
 		return ""
 	}
 
-	if index == 0 {
-		return Head(value, delimiter)
-	}
-
-	tail := Tail(value, delimiter)
-
-	return At(tail, delimiter, index-1)
+	return Head(value, delimiter)
 }
 
 // PushHead adds a new item to the beginning of the list
