@@ -172,12 +172,11 @@ func (x Object[T]) GetAnyOK(key string) (any, bool) {
 		return x[index], true
 	}
 
-	switch key {
-
-	case "last":
-		return x.AtOK(x.Length() - 1)
-	case "next":
-		return x.AtOK(x.Length())
+	// RULE: "last" on an empty list, and "next" on any list, name no item, so they are nil
+	if key == "last" {
+		if value, ok := x.AtOK(x.Length() - 1); ok {
+			return value, true
+		}
 	}
 
 	return nil, false
