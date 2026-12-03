@@ -344,22 +344,6 @@ func TestTemplate_SetValue(t *testing.T) {
 	require.Equal(t, "off", converted["plain"])
 }
 
-// TestTemplate_Append requires that appending forms a slice of original values
-func TestTemplate_Append(t *testing.T) {
-
-	value := newTestTemplate(t)
-
-	value.Append("validator", "second")
-	require.Equal(t, []any{"/v?id={{.ID}}", "second"}, value["validator"])
-
-	value.Append("validator", "third")
-	require.Equal(t, []any{"/v?id={{.ID}}", "second", "third"}, value["validator"])
-
-	var empty Template
-	empty.Append("new", 1)
-	require.Equal(t, []any{1}, empty["new"])
-}
-
 // TestTemplate_SetKey requires that SetKey compiles a string that holds a template, and stores
 // every other value as given, including a zero value
 func TestTemplate_SetKey(t *testing.T) {

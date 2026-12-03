@@ -496,21 +496,6 @@ func (x *Template) SetValue(value any) error {
 	return nil
 }
 
-// Append adds a new value to the provided key. If a value already exists for this key
-// then it will be forced into a slice of original values, which are never templates.
-func (x *Template) Append(key string, value any) {
-
-	x.makeNotNil()
-
-	if original, ok := x.unwrap(key); ok {
-
-		(*x)[key] = appendToValue(original, value)
-		return
-	}
-
-	(*x)[key] = []any{value}
-}
-
 // makeNotNil allocates the backing map if the receiver currently points to a nil map.
 func (x *Template) makeNotNil() {
 	if *x == nil {
