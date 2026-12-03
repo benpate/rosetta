@@ -184,3 +184,14 @@ func TestAddQueryParams_BeforeTheFragment(t *testing.T) {
 	require.Equal(t, "/page?a=1", addQueryParams("a=1", "/page"))
 	require.Equal(t, "/page?b=2&a=1", addQueryParams("a=1", "/page?b=2"))
 }
+
+// TestAddQueryParams_TrailingSeparator proves that a URL already ending in "?" or "&" gains
+// its parameters without a second separator.
+func TestAddQueryParams_TrailingSeparator(t *testing.T) {
+
+	addQueryParams := All()["addQueryParams"].(func(string, string) string)
+
+	require.Equal(t, "/page?a=1", addQueryParams("a=1", "/page?"))
+	require.Equal(t, "/page?b=2&a=1", addQueryParams("a=1", "/page?b=2&"))
+	require.Equal(t, "/page?a=1#section", addQueryParams("a=1", "/page?#section"))
+}

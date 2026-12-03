@@ -29,6 +29,11 @@ func addHTMLFuncs(target map[string]any) {
 			fragment = "#" + fragment
 		}
 
+		// A URL that already ends its query with a separator needs no other
+		if strings.HasSuffix(url, "?") || strings.HasSuffix(url, "&") {
+			return url + extraParams + fragment
+		}
+
 		if strings.Contains(url, "?") {
 			return url + "&" + extraParams + fragment
 		}
