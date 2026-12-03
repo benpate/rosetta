@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/benpate/rosetta/compare"
-	"github.com/benpate/rosetta/delta"
 	"github.com/benpate/rosetta/loose"
 	"github.com/benpate/rosetta/mapof"
 	"github.com/benpate/rosetta/null"
@@ -68,14 +67,6 @@ func TestErrors_NameNoValue(t *testing.T) {
 			_, err := compare.Interface(plantedSecret, 7)
 			return err
 		},
-		"delta.Slice.SetValue": func() error {
-			value := delta.NewSlice[string]()
-			return value.SetValue(holder)
-		},
-		"delta.Slice.UnmarshalJSON": func() error {
-			value := delta.NewSlice[int]()
-			return value.UnmarshalJSON(secretJSON)
-		},
 		"loose.Int64.UnmarshalJSON": func() error {
 			var value loose.Int64
 			return value.UnmarshalJSON([]byte(`{"password":"` + plantedSecret + `"`))
@@ -111,10 +102,6 @@ func TestErrors_NameNoValue(t *testing.T) {
 		"null.Object.UnmarshalJSON/number": func() error {
 			var value null.Object[int8]
 			return value.UnmarshalJSON([]byte(plantedNumber))
-		},
-		"delta.Slice.UnmarshalJSON/number": func() error {
-			value := delta.NewSlice[int8]()
-			return value.UnmarshalJSON([]byte("[" + plantedNumber + "]"))
 		},
 		"loose.Template.Execute/method": func() error {
 			_, err := loose.NewTemplate("{{.Token}}").Execute(holder)

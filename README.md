@@ -35,7 +35,6 @@ Many of these packages pre-date Go generics, and many are being refactored to ta
 
 ### Enhanced Data Types
 
-* [Delta](https://github.com/benpate/rosetta/tree/main/delta) slices that track which values were added and deleted
 * [Loose](https://github.com/benpate/rosetta/tree/main/loose) types (`Int64`, `String`, `Template`) that accept whatever a remote system or a hand-written file actually sends
 * [List](https://github.com/benpate/rosetta/tree/main/list) parsing library
 * [MapOf](https://github.com/benpate/rosetta/tree/main/mapof) data type with type safe getters/setters

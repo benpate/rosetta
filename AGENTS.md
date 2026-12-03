@@ -114,12 +114,6 @@ See [deep/AGENTS.md](deep/AGENTS.md) for this package's rules (unknown types are
 
 See [null/AGENTS.md](null/AGENTS.md) for this package's rules (IsZero vs IsNull, strict no-coercion JSON, the encoding/json marshal contract).
 
-## delta
-
-- **`Slice.SetValue` must copy the incoming and previous slices; keep the append-onto-fresh-slice pattern.** The Deleted list is compacted in place, which would write through to the caller's slice if aliased, and `slices.Clone(nil)` returns nil while `NewSlice`/`Reset` guarantee non-nil lists — the `append(make([]T, 0, ...), ...)` form satisfies both constraints at once.
-- **`NewSlice` stores its variadic slice directly, so a later `SetIndex` can write through to caller memory.** Known residual aliasing; be aware of it when a caller retains the slice it passed in.
-- **`Slice.SetIndex` grows without bound, like sliceof, and by the same design (BUG-116).** It rejects negative indexes then grows to any requested length, and it implements `schema.ArraySetter`, so the same schema-path route reaches it. The schema's `maxLength` is the limit; do not add one here. It cannot share `sliceof.growSlice` (different growth bookkeeping — appended slots are recorded as Added).
-
 ## channel
 
 - **The package has open, structural defects — do not build new code on it without accepting them.** `Closed()` receives from the channel in its select, so it reports "closed" whenever a value is merely waiting and DISCARDS that value; Go offers no non-destructive closed test, so this cannot be fixed in general. Every producer (`Map`, `Pipe`, `Filter`, ...) sends without a cancellation select, so abandoned pipelines leak goroutines; even `PipeWithCancel` leaks, because its `output <- item` send is unguarded and cancellation never reaches upstream stages.
