@@ -211,8 +211,9 @@ func TestString_UnmarshalJSON_Escapes(t *testing.T) {
 	require.Nil(t, value.UnmarshalJSON([]byte(`"line\nbreak"`)))
 	require.Equal(t, "line\nbreak", value.String())
 
-	require.Nil(t, value.UnmarshalJSON([]byte(`"Aé"`)))
-	require.Equal(t, "Aé", value.String())
+	// The input holds two backslash-u escapes, and no character outside ASCII
+	require.Nil(t, value.UnmarshalJSON([]byte(`"\u0041\u00e9"`)))
+	require.Equal(t, "A\u00e9", value.String())
 
 	// An unpaired surrogate escape decodes to the replacement character
 	require.Nil(t, value.UnmarshalJSON([]byte(`"\ud800"`)))
