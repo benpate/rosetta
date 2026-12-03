@@ -115,6 +115,9 @@ func FuzzFloat_UnmarshalJSON(f *testing.F) {
 	f.Add([]byte(`null`))
 	f.Add([]byte(``))
 	f.Add([]byte(`"123"`))
+	f.Add([]byte(`Inf`))
+	f.Add([]byte(`-Infinity`))
+	f.Add([]byte(`NaN`))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 

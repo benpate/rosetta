@@ -30,9 +30,9 @@ Load-bearing: it keeps escaping, invalid UTF-8, and HTML-sensitive runes identic
 
 `Int`, `Int64`, `Float`, `String`, and `Object[T]` treat `[]byte("")` the same as `null`. `Bool` has no such case and errors on it. If you add a type, match the majority; if you touch `Bool`, know the asymmetry is currently unpinned by any test.
 
-## Float accepts NaN and Inf on a direct UnmarshalJSON call, and re-emits them
+## Float refuses NaN and Inf when decoding, but `Set` still takes them
 
-`Float.UnmarshalJSON` uses `strconv.ParseFloat`, which accepts `NaN`, `Inf`, and `+Infinity` — none of which are valid JSON. `MarshalJSON` then writes `f.String()` as raw bytes, so a direct call returns the literal `NaN` or `+Inf`, and `json.Marshal` of any document holding the value fails. The decode is unreachable through `encoding/json` (the outer decoder rejects those tokens first), so it only bites code that calls `UnmarshalJSON` directly, but `Set` with a computed `NaN` or `Inf` fails the same way. `FuzzFloat_UnmarshalJSON` skips `NaN` and not `Inf`, so an `Inf` input fails it.
+`strconv.ParseFloat` accepts `NaN`, `Inf`, and `+Infinity`, none of which are valid JSON, so `Float.UnmarshalJSON` refuses a result that is not finite (BUG-005929 P6). `encoding/json` rejects those tokens before the method is called, so the check only matters to code that calls `UnmarshalJSON` directly. `Set` and `NewFloat` do not check: a computed `NaN` or `Inf` is stored, `MarshalJSON` writes it as the raw bytes `NaN` or `+Inf`, and `json.Marshal` of any document holding the value fails.
 
 ## Float always formats without an exponent
 

@@ -1,6 +1,7 @@
 package null
 
 import (
+	"math"
 	"strconv"
 
 	"github.com/benpate/derp"
@@ -110,6 +111,11 @@ func (f *Float) UnmarshalJSON(value []byte) error {
 	if err != nil {
 		// The strconv error quotes its input, so it is not passed along
 		return derp.Internal("null.Float.UnmarshalJSON", "Invalid float value")
+	}
+
+	// RULE: JSON has no NaN or infinity, and MarshalJSON could not write one back
+	if math.IsNaN(result) || math.IsInf(result, 0) {
+		return derp.Internal("null.Float.UnmarshalJSON", "Float value must be a finite number")
 	}
 
 	f.Set(result)

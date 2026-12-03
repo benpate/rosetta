@@ -108,3 +108,17 @@ func TestFloat_IsZero(t *testing.T) {
 	require.True(t, NewFloat(0).IsZero())
 	require.False(t, NewFloat(1066.1014).IsZero())
 }
+
+// TestFloat_UnmarshalJSON_RefusesNonFinite proves that NaN and the infinities, which JSON cannot
+// express and MarshalJSON cannot write, are refused and leave the value untouched.
+func TestFloat_UnmarshalJSON_RefusesNonFinite(t *testing.T) {
+
+	for _, input := range []string{"NaN", "nan", "Inf", "+Inf", "-Inf", "Infinity", "-infinity"} {
+
+		value := NewFloat(42)
+		err := value.UnmarshalJSON([]byte(input))
+
+		require.Error(t, err, input)
+		require.Equal(t, NewFloat(42), value, input)
+	}
+}
