@@ -213,6 +213,12 @@ func (x Int) GetIntOK(key string) (int, bool) {
 
 // SetIndex stores the value at the index, growing the slice to fit if necessary.
 func (s *Int) SetIndex(index int, value any) bool {
+
+	// RULE: A negative index names no item
+	if index < 0 {
+		return false
+	}
+
 	growSlice(s, index)
 	(*s)[index] = convert.Int(value)
 	return true

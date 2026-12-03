@@ -296,6 +296,12 @@ func (x Any) GetStringOK(key string) (string, bool) {
 
 // SetIndex stores the value at the index, growing the slice to fit if necessary.
 func (x *Any) SetIndex(index int, value any) bool {
+
+	// RULE: A negative index names no item
+	if index < 0 {
+		return false
+	}
+
 	growSlice(x, index)
 	(*x)[index] = value
 	return true

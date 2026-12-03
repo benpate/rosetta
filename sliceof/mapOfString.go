@@ -214,6 +214,11 @@ func (x *MapOfString) GetPointer(name string) (any, bool) {
 // SetIndex stores the value at the index, growing the slice to fit if necessary.
 func (s *MapOfString) SetIndex(index int, value any) bool {
 
+	// RULE: A negative index names no item
+	if index < 0 {
+		return false
+	}
+
 	mapValue := convert.MapOfString(value)
 
 	growSlice(s, index)

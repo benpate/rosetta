@@ -212,6 +212,12 @@ func (x String) GetStringOK(key string) (string, bool) {
 
 // SetIndex sets the value at the specified index
 func (x *String) SetIndex(index int, value any) bool {
+
+	// RULE: A negative index names no item
+	if index < 0 {
+		return false
+	}
+
 	growSlice(x, index)
 	(*x)[index] = convert.String(value)
 	return true

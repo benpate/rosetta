@@ -215,6 +215,12 @@ func (x Float) GetFloatOK(key string) (float64, bool) {
 
 // SetIndex sets the value at the specified index, growing the slice if necessary
 func (s *Float) SetIndex(index int, value any) bool {
+
+	// RULE: A negative index names no item
+	if index < 0 {
+		return false
+	}
+
 	growSlice(s, index)
 	(*s)[index] = convert.Float(value)
 	return true
