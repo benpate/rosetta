@@ -56,21 +56,25 @@ func addHTMLFuncs(target map[string]any) {
 		return safeCSSValue(value)
 	}
 
+	// highlight escapes text, and wraps each occurrence of search in <b class="highlight">
 	target["highlight"] = func(text string, search string) template.HTML {
 
-		// Both `text` and `search` are untrusted (display names, query params), so they are
-		// HTML-escaped before anything is marked safe. Escaping happens FIRST so that the only
-		// live markup in the result is the <b> wrapper this function adds. Matching is done on
-		// the already-escaped strings so needle and haystack share the same encoding.
-		text = template.HTMLEscapeString(text)
-
+		// Both arguments are untrusted (display names, query params), so every piece is
+		// HTML-escaped and the only live markup in the result is the <b> wrapper added here.
 		if search == "" {
-			return template.HTML(text) // #nosec G203 -- text is HTML-escaped above; no live markup remains
+			return template.HTML(template.HTMLEscapeString(text)) // #nosec G203 -- text is HTML-escaped; no live markup remains
 		}
 
-		search = template.HTMLEscapeString(search)
-		result := strings.ReplaceAll(text, search, `<b class="highlight">`+search+"</b>")
-		return template.HTML(result) // #nosec G203 -- both inputs HTML-escaped above; the only live markup is the <b> wrapper added here
+		// RULE: Match on the raw text, then escape each piece. Matching on escaped text finds
+		// the search term inside an entity, such as "amp" inside "&amp;".
+		pieces := strings.Split(text, search)
+
+		for index := range pieces {
+			pieces[index] = template.HTMLEscapeString(pieces[index])
+		}
+
+		wrapper := `<b class="highlight">` + template.HTMLEscapeString(search) + "</b>"
+		return template.HTML(strings.Join(pieces, wrapper)) // #nosec G203 -- every piece and the search term are HTML-escaped above; the only live markup is the <b> wrapper
 	}
 
 	target["domainOnly"] = func(value string) string {

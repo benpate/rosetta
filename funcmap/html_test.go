@@ -148,3 +148,21 @@ func TestSafeURL_RefusesBackslashes(t *testing.T) {
 	// Forward slashes are unaffected
 	require.Equal(t, "/stream/123", safeURL("/stream/123"))
 }
+
+// TestHighlight_NeverMatchesInsideAnEntity proves that the search term is matched against the
+// text as written, and not against the entities that escaping adds to it.
+func TestHighlight_NeverMatchesInsideAnEntity(t *testing.T) {
+
+	highlight := All()["highlight"].(func(string, string) template.HTML)
+
+	// The search term appears only inside the entity that escaping creates
+	require.Equal(t, template.HTML("Tom &amp; Jerry"), highlight("Tom & Jerry", "amp"))
+	require.Equal(t, template.HTML("a &lt; b"), highlight("a < b", "lt"))
+	require.Equal(t, template.HTML("say &#34;hi&#34;"), highlight(`say "hi"`, "34"))
+	require.Equal(t, template.HTML("Tom &amp; Jerry"), highlight("Tom & Jerry", ";"))
+
+	// A real match beside an escaped character is still wrapped
+	require.Equal(t, template.HTML(`Tom &amp; <b class="highlight">amp</b>`), highlight("Tom & amp", "amp"))
+	require.Equal(t, template.HTML(`Tom <b class="highlight">&amp;</b> Jerry`), highlight("Tom & Jerry", "&"))
+	require.Equal(t, template.HTML(`<b class="highlight">a</b>b<b class="highlight">a</b>`), highlight("aba", "a"))
+}
