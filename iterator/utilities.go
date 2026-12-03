@@ -70,12 +70,13 @@ func ChannelWithCancel[T any](iterator Iterator, constructor func() T, cancel <-
 		value := constructor() // nolint:scopeguard
 
 		for iterator.Next(&value) {
+			// RULE: Wait on both at once. A send that waits alone never sees the cancel
+			// when the consumer has stopped reading.
 			select {
 			case <-cancel:
 				return
 
-			default:
-				result <- value
+			case result <- value:
 			}
 
 			value = constructor()

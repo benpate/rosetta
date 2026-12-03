@@ -3,6 +3,7 @@ package iterator
 import (
 	"sort"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/require"
 )
@@ -138,4 +139,27 @@ func TestChannelWithCancel_Cancelled(t *testing.T) {
 	}
 
 	require.LessOrEqual(t, count, 5)
+}
+
+// TestChannelWithCancel_CancelWhileBlocked proves that a producer waiting to send, because the
+// consumer has stopped reading, stops when it is cancelled.
+func TestChannelWithCancel_CancelWhileBlocked(t *testing.T) {
+
+	// A synctest bubble fails the test if any goroutine started inside it is still blocked
+	// when the test function returns, which is exactly what a leaked producer is.
+	synctest.Test(t, func(t *testing.T) {
+
+		it := newTestIterator(1, 2, 3, 4, 5)
+		cancel := make(chan bool)
+
+		result := ChannelWithCancel(it, func() int { return 0 }, cancel)
+
+		// Read one item and stop. The producer fills the buffer, then waits to send the next item.
+		require.Equal(t, 1, <-result)
+		synctest.Wait()
+
+		// Cancel, and never read again
+		close(cancel)
+		synctest.Wait()
+	})
 }
