@@ -206,7 +206,8 @@ func (x Float) GetFloatOK(key string) (float64, bool) {
 		return x[index], true
 	}
 
-	if key == "last" {
+	// RULE: An empty list has no last item
+	if (key == "last") && (len(x) > 0) {
 		return x.Last(), true
 	}
 

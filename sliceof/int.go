@@ -204,7 +204,8 @@ func (x Int) GetIntOK(key string) (int, bool) {
 		return x[index], true
 	}
 
-	if key == "last" {
+	// RULE: An empty list has no last item
+	if (key == "last") && (len(x) > 0) {
 		return x.Last(), true
 	}
 
