@@ -163,3 +163,30 @@ func TestChannelWithCancel_CancelWhileBlocked(t *testing.T) {
 		synctest.Wait()
 	})
 }
+
+// negativeCountIterator reports a count below zero, as an iterator that does not know its
+// length might.
+type negativeCountIterator struct {
+	*testIterator
+}
+
+func (it negativeCountIterator) Count() int {
+	return -1
+}
+
+// TestMapAndSlice_NegativeCount proves that an iterator reporting a negative count is still
+// read in full, where it used to panic while sizing the result.
+func TestMapAndSlice_NegativeCount(t *testing.T) {
+
+	require.NotPanics(t, func() {
+		it := negativeCountIterator{newTestIterator(1, 2, 3)}
+		result := Map(it, func(value int) int { return value * 2 })
+		require.Equal(t, []int{2, 4, 6}, result)
+	})
+
+	require.NotPanics(t, func() {
+		it := negativeCountIterator{newTestIterator(1, 2, 3)}
+		result := Slice(it, func() int { return 0 })
+		require.Equal(t, []int{1, 2, 3}, result)
+	})
+}

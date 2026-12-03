@@ -7,7 +7,7 @@ func Map[In any, Out any](it Iterator, fn func(In) Out) []Out {
 	var zeroValue In
 	var currentValue In
 
-	result := make([]Out, 0, it.Count())
+	result := make([]Out, 0, max(0, it.Count()))
 
 	for it.Next(&currentValue) {
 		result = append(result, fn(currentValue))
@@ -22,7 +22,7 @@ func Map[In any, Out any](it Iterator, fn func(In) Out) []Out {
 // Deprecated: freeing up this namespace to use for new Go 1.23 range functions
 func Slice[T any](iterator Iterator, constructor func() T) []T {
 
-	result := make([]T, 0, iterator.Count())
+	result := make([]T, 0, max(0, iterator.Count()))
 
 	value := constructor() // nolint:scopeguard
 
