@@ -102,3 +102,16 @@ func TestRemoveAnchors_Variations(t *testing.T) {
 	require.Equal(t, "one and two", RemoveAnchors(`<a href="#1">one</a> and <a href="#2">two</a>`))
 	require.Equal(t, "<b>bold</b>", RemoveAnchors(`<a href="#"><b>bold</b></a>`))
 }
+
+// TestToText_StyleWithAttributes proves that a <style> element is removed along with its CSS
+// when its opening tag carries attributes, where the CSS used to be left in the text.
+func TestToText_StyleWithAttributes(t *testing.T) {
+
+	require.Equal(t, "Hello", ToText(`<style type="text/css">body{color:red}</style>Hello`))
+	require.Equal(t, "Hello", ToText(`<STYLE media="screen">body{color:red}</STYLE>Hello`))
+	require.Equal(t, "Hello", ToText("<style\ntype=\"text/css\">\nbody{color:red}\n</style >Hello"))
+	require.Equal(t, "One Two", ToText(`<style nonce="a">p{}</style>One <style>b{}</style>Two`))
+
+	// A bare <style> is still removed
+	require.Equal(t, "Hello", ToText(`<style>body{color:red}</style>Hello`))
+}

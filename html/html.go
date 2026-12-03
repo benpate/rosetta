@@ -28,7 +28,7 @@ func init() {
 	paragraphs = regexp.MustCompile(`(?i)<\/p>`)
 	headings = regexp.MustCompile(`(?i)<\/?h[0-9][^>]*>`)
 	divs = regexp.MustCompile(`(?i)<\/div>`)
-	styles = regexp.MustCompile(`(?i)<style>(.*?)</style>`)
+	styles = regexp.MustCompile(`(?is)<style(?:\s[^>]*)?>.*?</style\s*>`)
 	anchors = regexp.MustCompile(`(?is)<a(?:\s[^>]*)?>(.*?)</a\s*>`)
 	tags = regexp.MustCompile(`<[^>]+>`)
 }
