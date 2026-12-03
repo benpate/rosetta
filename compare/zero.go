@@ -40,6 +40,8 @@ func IsZero(value any) bool {
 		return v == 0
 	case int64:
 		return v == 0
+	case uint:
+		return v == 0
 	case uint8:
 		return v == 0
 	case uint16:
@@ -78,17 +80,51 @@ func IsZero(value any) bool {
 		digits := strings.TrimPrefix(strings.ToLower(v.Hex()), "0x")
 		return strings.Trim(digits, "0") == ""
 
+	// A type that reports its own zero value, such as a time.Time, is taken at its word
+	case zeroer:
+		return v.IsZero()
+
 	case Stringer:
+
+		// A named number, such as a time.Duration, is judged by its value and not by how it
+		// prints, because a zero duration prints as "0s"
+		if valueOf := reflect.ValueOf(value); isNumber(valueOf.Kind()) {
+			return valueOf.IsZero()
+		}
+
 		return IsZero(v.String())
 
 	case io.Reader:
 		return IsZero(convert.String(v))
 	}
 
-	return false
+	// Every other type is judged by reflection. An empty map or list holds nothing, and a
+	// named type or a struct is zero when all of it is.
+	switch valueOf := reflect.ValueOf(value); valueOf.Kind() {
+
+	case reflect.Map, reflect.Slice:
+		return valueOf.Len() == 0
+
+	default:
+		return valueOf.IsZero()
+	}
 }
 
 // NotZero returns TRUE if the value is NOT the zero value for its datatype
 func NotZero(value any) bool {
 	return !IsZero(value)
+}
+
+// isNumber returns TRUE if the kind is an integer, a float, or a complex number
+func isNumber(kind reflect.Kind) bool {
+
+	switch kind {
+
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+		reflect.Float32, reflect.Float64, reflect.Complex64, reflect.Complex128:
+		return true
+	}
+
+	return false
 }

@@ -55,3 +55,10 @@ type ContainsInterfacer interface {
 	// ContainsInterface returns TRUE if the underlying value contains the provided value.
 	ContainsInterface(any) bool
 }
+
+// zeroer is implemented by a type that reports whether it holds its own zero value
+type zeroer interface {
+
+	// IsZero returns TRUE if this value is the zero value for its type
+	IsZero() bool
+}
