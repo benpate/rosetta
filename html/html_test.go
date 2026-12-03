@@ -69,3 +69,36 @@ func TestToText(t *testing.T) {
 	require.Equal(t, "Without Stylesheets", ToText("<style>* {font-weight:bold;}</style> Without Stylesheets"))
 	require.Equal(t, "...", ToText("&hellip;"))
 }
+
+// TestRemoveAnchors_OtherTagsStartingWithA proves that a tag whose name only begins with "a",
+// such as <aside>, is not mistaken for the start of an anchor.
+func TestRemoveAnchors_OtherTagsStartingWithA(t *testing.T) {
+
+	require.Equal(t,
+		`<aside>note</aside> buy`,
+		RemoveAnchors(`<aside>note</aside> <a href="https://spam.example">buy</a>`),
+	)
+
+	require.Equal(t, `<abbr title="x">HTML</abbr> link`, RemoveAnchors(`<abbr title="x">HTML</abbr> <a href="#">link</a>`))
+	require.Equal(t, `<article>text</article>`, RemoveAnchors(`<article><a href="#">text</a></article>`))
+	require.Equal(t, `<address>here</address>`, RemoveAnchors(`<address>here</address>`))
+}
+
+// TestRemoveAnchors_AcrossLines proves that an anchor is removed when its tag or its text spans
+// more than one line.
+func TestRemoveAnchors_AcrossLines(t *testing.T) {
+
+	require.Equal(t, "see\nthis", RemoveAnchors("see\n<a\nhref=\"https://spam.example\"\nclass=\"x\">this</a>"))
+	require.Equal(t, "two\nlines", RemoveAnchors("<a href=\"#\">two\nlines</a>"))
+}
+
+// TestRemoveAnchors_Variations covers an anchor with no attributes, upper case, a space in the
+// closing tag, and several anchors in one string.
+func TestRemoveAnchors_Variations(t *testing.T) {
+
+	require.Equal(t, "bare", RemoveAnchors("<a>bare</a>"))
+	require.Equal(t, "UPPER", RemoveAnchors(`<A HREF="#">UPPER</A>`))
+	require.Equal(t, "spaced", RemoveAnchors(`<a href="#">spaced</a >`))
+	require.Equal(t, "one and two", RemoveAnchors(`<a href="#1">one</a> and <a href="#2">two</a>`))
+	require.Equal(t, "<b>bold</b>", RemoveAnchors(`<a href="#"><b>bold</b></a>`))
+}
