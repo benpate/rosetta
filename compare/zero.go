@@ -1,11 +1,8 @@
 package compare
 
 import (
-	"io"
 	"reflect"
 	"strings"
-
-	"github.com/benpate/rosetta/convert"
 )
 
 // IsZero returns TRUE if the value is the ZERO VALUE for its datatype or NIL
@@ -93,9 +90,6 @@ func IsZero(value any) bool {
 		}
 
 		return IsZero(v.String())
-
-	case io.Reader:
-		return IsZero(convert.String(v))
 	}
 
 	// Every other type is judged by reflection. An empty map or list holds nothing, and a

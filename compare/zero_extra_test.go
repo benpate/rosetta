@@ -2,8 +2,11 @@ package compare
 
 import (
 	"encoding/hex"
+	"errors"
+	"io"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/require"
 )
@@ -111,9 +114,23 @@ func TestIsZero_LongHex(t *testing.T) {
 	require.True(t, IsZero(zeroHexer("")))
 }
 
-func TestIsZero_Reader(t *testing.T) {
-	require.True(t, IsZero(strings.NewReader("")))
-	require.False(t, IsZero(strings.NewReader("content")))
+// TestIsZero_LeavesAReaderAlone proves that IsZero never reads from a reader, where it used to
+// drain the whole stream into memory and leave the caller nothing to read.
+func TestIsZero_LeavesAReaderAlone(t *testing.T) {
+
+	reader := strings.NewReader("content")
+	require.False(t, IsZero(reader))
+
+	remaining, err := io.ReadAll(reader)
+	require.NoError(t, err)
+	require.Equal(t, "content", string(remaining))
+
+	// A reader that exists is not zero, even when it holds nothing. A nil one is.
+	require.False(t, IsZero(strings.NewReader("")))
+	require.True(t, IsZero((*strings.Reader)(nil)))
+
+	// A reader that fails is never touched
+	require.False(t, IsZero(iotest.ErrReader(errors.New("read failed"))))
 }
 
 func TestNotZero(t *testing.T) {
