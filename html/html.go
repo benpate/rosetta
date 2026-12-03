@@ -74,68 +74,53 @@ func ToSearchText(html string) string {
 // RemoveSpecialCharacters replaces non-breaking spaces and a fixed set of HTML entities
 // with plain-text equivalents
 func RemoveSpecialCharacters(html string) string {
-
-	result := html
-
-	result = strings.ReplaceAll(result, "\u00a0", " ")
-
-	result = strings.ReplaceAll(result, "&#60;", "<")
-	result = strings.ReplaceAll(result, "&lt;", "<")
-
-	result = strings.ReplaceAll(result, "&#62;", ">")
-	result = strings.ReplaceAll(result, "&gt;", ">")
-
-	result = strings.ReplaceAll(result, "&#34;", `"`)
-	result = strings.ReplaceAll(result, "&quot;", `"`)
-
-	result = strings.ReplaceAll(result, "&#38;", "&")
-	result = strings.ReplaceAll(result, "&amp;", "&")
-
-	result = strings.ReplaceAll(result, "&#39;", "'")
-	result = strings.ReplaceAll(result, "&apos;", "'")
-	result = strings.ReplaceAll(result, "&apos;", "'")
-	result = strings.ReplaceAll(result, "&lsquo;", "'")
-	result = strings.ReplaceAll(result, "&rsquo;", "'")
-
-	result = strings.ReplaceAll(result, "&#124;", "|")
-	result = strings.ReplaceAll(result, "&#145;", "'")
-	result = strings.ReplaceAll(result, "&#146;", "'")
-	result = strings.ReplaceAll(result, "&#147;", `"`)
-	result = strings.ReplaceAll(result, "&#148;", `"`)
-	result = strings.ReplaceAll(result, "&ldquo;", `"`)
-	result = strings.ReplaceAll(result, "&rdquo;", `"`)
-
-	result = strings.ReplaceAll(result, "&ndash;", `-`)
-	result = strings.ReplaceAll(result, "&mdash;", `-`)
-	result = strings.ReplaceAll(result, "&#150;", `-`)
-	result = strings.ReplaceAll(result, "&#151;", `-`)
-
-	result = strings.ReplaceAll(result, "&#160;", " ")
-	result = strings.ReplaceAll(result, "&nbsp;", " ")
-
-	result = strings.ReplaceAll(result, "&#169;", "(C)")
-	result = strings.ReplaceAll(result, "&copy;", "(C)")
-
-	result = strings.ReplaceAll(result, "&#171;", "<<")
-	result = strings.ReplaceAll(result, "&laquo;", "<<")
-
-	result = strings.ReplaceAll(result, "&#187;", ">>")
-	result = strings.ReplaceAll(result, "&raquo;", ">>")
-
-	result = strings.ReplaceAll(result, "&#174;", "(R)")
-	result = strings.ReplaceAll(result, "&reg;", "(R)")
-
-	result = strings.ReplaceAll(result, "&#8230;", "...")
-	result = strings.ReplaceAll(result, "&hellip;", "...")
-
-	result = strings.ReplaceAll(result, "&#8249;", "<")
-	result = strings.ReplaceAll(result, "&lsaquo;", "<")
-
-	result = strings.ReplaceAll(result, "&#8250;", ">")
-	result = strings.ReplaceAll(result, "&rsaquo;", ">")
-
-	return result
+	return specialCharacters.Replace(html)
 }
+
+// specialCharacters decodes each entity in ONE pass, so that text an entity decodes to is never
+// decoded again. "&amp;lt;" is the text "&lt;", and not the character "<".
+var specialCharacters = strings.NewReplacer(
+	"\u00a0", " ",
+	"&#60;", "<",
+	"&lt;", "<",
+	"&#62;", ">",
+	"&gt;", ">",
+	"&#34;", `"`,
+	"&quot;", `"`,
+	"&#38;", "&",
+	"&amp;", "&",
+	"&#39;", "'",
+	"&apos;", "'",
+	"&lsquo;", "'",
+	"&rsquo;", "'",
+	"&#124;", "|",
+	"&#145;", "'",
+	"&#146;", "'",
+	"&#147;", `"`,
+	"&#148;", `"`,
+	"&ldquo;", `"`,
+	"&rdquo;", `"`,
+	"&ndash;", `-`,
+	"&mdash;", `-`,
+	"&#150;", `-`,
+	"&#151;", `-`,
+	"&#160;", " ",
+	"&nbsp;", " ",
+	"&#169;", "(C)",
+	"&copy;", "(C)",
+	"&#171;", "<<",
+	"&laquo;", "<<",
+	"&#187;", ">>",
+	"&raquo;", ">>",
+	"&#174;", "(R)",
+	"&reg;", "(R)",
+	"&#8230;", "...",
+	"&hellip;", "...",
+	"&#8249;", "<",
+	"&lsaquo;", "<",
+	"&#8250;", ">",
+	"&rsaquo;", ">",
+)
 
 // RemoveAnchors strips all HTML anchor tags from a string.
 func RemoveAnchors(html string) string {

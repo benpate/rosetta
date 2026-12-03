@@ -115,3 +115,17 @@ func TestToText_StyleWithAttributes(t *testing.T) {
 	// A bare <style> is still removed
 	require.Equal(t, "Hello", ToText(`<style>body{color:red}</style>Hello`))
 }
+
+// TestRemoveSpecialCharacters_DecodesOnce proves that text produced by decoding an entity is
+// not decoded a second time, so an escaped entity comes out as the entity it describes.
+func TestRemoveSpecialCharacters_DecodesOnce(t *testing.T) {
+
+	require.Equal(t, "&#39;", RemoveSpecialCharacters("&amp;#39;"))
+	require.Equal(t, "&nbsp;", RemoveSpecialCharacters("&amp;nbsp;"))
+	require.Equal(t, "&lt;b&gt;", RemoveSpecialCharacters("&amp;lt;b&amp;gt;"))
+	require.Equal(t, "&copy;", RemoveSpecialCharacters("&#38;copy;"))
+	require.Equal(t, "&amp;", RemoveSpecialCharacters("&amp;amp;"))
+
+	// A single level of encoding still decodes
+	require.Equal(t, `<b> "Tom" & 'Jerry' (C) ...`, RemoveSpecialCharacters("&lt;b&gt; &quot;Tom&quot; &amp; &#39;Jerry&#39; &copy; &hellip;"))
+}
