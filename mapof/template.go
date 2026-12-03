@@ -504,12 +504,7 @@ func (x *Template) Append(key string, value any) {
 
 	if original, ok := x.unwrap(key); ok {
 
-		if items, ok := original.([]any); ok {
-			(*x)[key] = append(items, value)
-			return
-		}
-
-		(*x)[key] = []any{original, value}
+		(*x)[key] = appendToValue(original, value)
 		return
 	}
 

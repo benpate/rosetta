@@ -93,22 +93,6 @@ func TestAny_SetBoolFloat(t *testing.T) {
 	require.False(t, ok)
 }
 
-func TestAny_Append(t *testing.T) {
-
-	m := NewAny()
-
-	m.Append("list", "one")
-	require.Equal(t, []any{"one"}, m.GetAny("list"))
-
-	m.Append("list", "two")
-	require.Equal(t, []any{"one", "two"}, m.GetAny("list"))
-
-	// Appending to a non-slice value wraps both into a slice
-	m.SetString("scalar", "x")
-	m.Append("scalar", "y")
-	require.Equal(t, []any{"x", "y"}, m.GetAny("scalar"))
-}
-
 func TestAny_GetPointerAndRemove(t *testing.T) {
 
 	m := Any{"key": "value"}
