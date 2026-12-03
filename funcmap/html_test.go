@@ -129,3 +129,22 @@ func TestHTMLFuncs_Text(t *testing.T) {
 	text := f["text"].(func(string) template.HTML)
 	require.NotEmpty(t, string(text("hello")))
 }
+
+// TestSafeURL_RefusesBackslashes proves that a value holding a backslash is refused. A browser
+// reads a backslash as a slash, which turns these relative-looking paths into off-site URLs.
+func TestSafeURL_RefusesBackslashes(t *testing.T) {
+
+	for _, value := range []string{
+		`/\evil.example/x`,
+		`\\evil.example/x`,
+		`\/evil.example/x`,
+		`/\/evil.example`,
+		`\evil.example`,
+		`https:\\evil.example/x`,
+	} {
+		require.Equal(t, "", safeURL(value), value)
+	}
+
+	// Forward slashes are unaffected
+	require.Equal(t, "/stream/123", safeURL("/stream/123"))
+}

@@ -212,6 +212,12 @@ func addHTMLFuncs(target map[string]any) {
 // browser would strip and execute.
 func safeURL(value string) string {
 
+	// RULE: No backslashes. A browser reads one as a slash, so "/\host" is the off-site
+	// "//host", while url.Parse sees a harmless relative path.
+	if strings.Contains(value, `\`) {
+		return ""
+	}
+
 	parsed, err := url.Parse(value)
 
 	if err != nil {

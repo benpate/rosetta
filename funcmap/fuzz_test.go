@@ -117,6 +117,8 @@ func FuzzSafeURL(f *testing.F) {
 	f.Add("../relative")
 	f.Add("?query=1")
 	f.Add("#fragment")
+	f.Add(`/\evil.example/x`)
+	f.Add(`\\evil.example/x`)
 
 	f.Fuzz(func(t *testing.T, value string) {
 
@@ -138,6 +140,9 @@ func FuzzSafeURL(f *testing.F) {
 		} else {
 			require.Contains(t, []string{"http", "https"}, parsed.Scheme, "dangerous scheme survived: %q", result)
 		}
+
+		// A browser reads a backslash as a slash, so none may survive
+		require.NotContains(t, result, `\`, "backslash survived: %q", result)
 
 		// The guard must be idempotent
 		require.Equal(t, result, safeURL(result))
