@@ -3,6 +3,7 @@ package funcmap
 import (
 	"math"
 
+	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
 )
 
@@ -21,8 +22,17 @@ func addMathFuncs(target map[string]any) {
 		return convert.Int64(a) * convert.Int64(b)
 	}
 
+	// divide returns a / b as a whole number, and zero when b is zero
 	target["divide"] = func(a any, b any) int64 {
-		return convert.Int64(a) / convert.Int64(b)
+
+		divisor := convert.Int64(b)
+
+		if divisor == 0 {
+			derp.Report(derp.Internal("funcmap.divide", "Cannot divide by zero"))
+			return 0
+		}
+
+		return convert.Int64(a) / divisor
 	}
 
 	target["inc"] = func(a any) int {

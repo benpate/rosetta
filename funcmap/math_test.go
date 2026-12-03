@@ -26,3 +26,16 @@ func TestMathFuncs(t *testing.T) {
 	require.Equal(t, int64(42), f["int64"].(func(any) int64)("42"))
 	require.Equal(t, 3.5, f["float"].(func(any) float64)("3.5"))
 }
+
+// TestDivide_ByZero proves that dividing by zero yields zero, where it used to panic and abort
+// the render.
+func TestDivide_ByZero(t *testing.T) {
+
+	divide := All()["divide"].(func(any, any) int64)
+
+	require.NotPanics(t, func() {
+		require.Equal(t, int64(0), divide(12, 0))
+		require.Equal(t, int64(0), divide(12, "not a number"))
+		require.Equal(t, int64(0), divide(12, nil))
+	})
+}
