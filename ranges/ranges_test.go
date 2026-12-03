@@ -141,3 +141,50 @@ func TestUnique_EarlyTermination(t *testing.T) {
 	}
 	require.Equal(t, 1, count)
 }
+
+// countingSource yields the integers from zero upward, and counts how many it has produced.
+func countingSource(produced *int) func(yield func(int) bool) {
+	return func(yield func(int) bool) {
+		for i := 0; ; i++ {
+			*produced++
+			if !yield(i) {
+				return
+			}
+		}
+	}
+}
+
+// TestLimit_PullsNoMoreThanItYields proves that Limit asks its source for exactly the items it
+// passes on, where it used to pull one more and throw it away.
+func TestLimit_PullsNoMoreThanItYields(t *testing.T) {
+
+	for _, limit := range []int{-1, 0, 1, 3} {
+		produced := 0
+		result := Slice(Limit(limit, countingSource(&produced)))
+
+		require.Len(t, result, max(0, limit), "limit %d", limit)
+		require.Equal(t, max(0, limit), produced, "items pulled from the source at limit %d", limit)
+	}
+}
+
+// TestLimit_LeavesTheNextItemInAChannel proves that a source that consumes what it yields, such
+// as a channel, still holds the item after the limit.
+func TestLimit_LeavesTheNextItemInAChannel(t *testing.T) {
+
+	channel := make(chan int, 5)
+	for i := range 5 {
+		channel <- i
+	}
+	close(channel)
+
+	fromChannel := func(yield func(int) bool) {
+		for item := range channel {
+			if !yield(item) {
+				return
+			}
+		}
+	}
+
+	require.Equal(t, []int{0, 1}, Slice(Limit(2, fromChannel)))
+	require.Equal(t, 2, <-channel)
+}

@@ -6,17 +6,26 @@ import "iter"
 func Limit[T any](max int, iterator iter.Seq[T]) iter.Seq[T] {
 
 	return func(yield func(T) bool) {
+
+		// RULE: A limit of zero or less reads nothing from the source
+		if max <= 0 {
+			return
+		}
+
 		count := 0
 
 		for item := range iterator {
-			if count >= max {
-				return
-			}
 
 			if !yield(item) {
 				return
 			}
+
+			// Stop here, so the source is never asked for an item that would be thrown away
 			count++
+
+			if count >= max {
+				return
+			}
 		}
 	}
 }
