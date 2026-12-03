@@ -82,12 +82,18 @@ func (m Matchable[T]) Values() []T {
 
 // Equal returns TRUE if this map deeply equals the provided map.
 func (m Matchable[T]) Equal(value map[string]any) bool {
+
+	// RULE: A map with no entries equals a nil map, as it does for every other mapof type
+	if (len(m) == 0) && (len(value) == 0) {
+		return true
+	}
+
 	return reflect.DeepEqual(m, Any(value))
 }
 
 // NotEqual returns TRUE if this map does not deeply equal the provided map.
 func (m Matchable[T]) NotEqual(value map[string]any) bool {
-	return !reflect.DeepEqual(m, Any(value))
+	return !m.Equal(value)
 }
 
 // IsEmpty returns TRUE if the map contains no elements.

@@ -217,6 +217,12 @@ func (x Template) IsMap() bool {
 
 // Equal returns TRUE if this map's original values deeply equal the provided map.
 func (x Template) Equal(value map[string]any) bool {
+
+	// RULE: A map with no entries equals a nil map, as it does for every other mapof type
+	if (len(x) == 0) && (len(value) == 0) {
+		return true
+	}
+
 	return reflect.DeepEqual(x.MapOfAny(), value)
 }
 
