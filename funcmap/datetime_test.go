@@ -48,3 +48,23 @@ func TestDateFuncs_ZeroAndEmpty(t *testing.T) {
 	require.Equal(t, "", f["year"].(func(any) string)(""))
 	require.Equal(t, "", f["year"].(func(any) string)(time.Time{}))
 }
+
+// TestDateFuncs_ZeroTime proves that isoDate and epochDate treat a value with no date the way
+// their siblings do, where they used to report the first second of the year 1.
+func TestDateFuncs_ZeroTime(t *testing.T) {
+
+	f := All()
+	isoDate := f["isoDate"].(func(any) string)
+	epochDate := f["epochDate"].(func(any) int64)
+
+	for _, value := range []any{time.Time{}, nil, "", "not a date"} {
+		require.Equal(t, "", isoDate(value), "isoDate(%#v)", value)
+		require.Equal(t, int64(0), epochDate(value), "epochDate(%#v)", value)
+	}
+
+	// A real date is unaffected, in whatever form it arrives
+	when := time.Date(2026, time.March, 4, 13, 2, 0, 0, time.UTC)
+	require.Equal(t, "2026-03-04T13:02:00Z", isoDate(when))
+	require.Equal(t, "2026-03-04T13:02:00Z", isoDate("2026-03-04T13:02:00Z"))
+	require.Equal(t, when.Unix(), epochDate(when))
+}

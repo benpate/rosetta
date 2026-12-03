@@ -32,17 +32,21 @@ func addDateFuncs(target map[string]any) {
 		return valueTime.Format("2")
 	}
 
+	// epochDate returns a Unix timestamp in seconds, and zero for a value that holds no date
 	target["epochDate"] = func(value any) int64 {
-		return convert.Time(value).Unix()
+		valueTime := convert.Time(value)
+		if valueTime.IsZero() {
+			return 0
+		}
+		return valueTime.Unix()
 	}
 
 	target["isoDate"] = func(value any) string {
-
-		if valueTime, ok := convert.TimeOk(value, time.Time{}); ok {
-			return valueTime.Format(time.RFC3339)
+		valueTime := convert.Time(value)
+		if valueTime.IsZero() {
+			return ""
 		}
-
-		return ""
+		return valueTime.Format(time.RFC3339)
 	}
 
 	target["longDate"] = func(value any) string {
