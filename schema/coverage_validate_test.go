@@ -211,7 +211,7 @@ func TestValidate_Integer_BitSizeOverflow(t *testing.T) {
 	// Before the fix, int8(300) wrapped to 44 and slipped past validation.
 	cases := []struct {
 		bitSize int
-		value   int
+		value   int64
 	}{
 		{8, 300},            // > MaxInt8 (127)
 		{8, -200},           // < MinInt8 (-128)

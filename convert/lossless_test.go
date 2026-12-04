@@ -2,6 +2,7 @@ package convert
 
 import (
 	"math"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -36,7 +37,7 @@ func TestLossless_BoolOk(t *testing.T) {
 	test(-1, true, false, false)   // lossy
 	test(2.0, false, false, false) // lossy
 	test(0.5, true, false, false)  // lossy: fractional
-	test(math.MaxInt64, true, false, false)
+	test(int64(math.MaxInt64), true, false, false)
 
 	// "true"/"false" round-trip; other strings are lossy and fall back to default.
 	test("true", false, true, true)
@@ -94,11 +95,18 @@ func TestLossless_Int32Ok(t *testing.T) {
 	test(int64(math.MaxInt32), math.MaxInt32, true)
 	test(int64(math.MaxInt32)+1, math.MaxInt32, false) // clamp -> lossy
 	test(int64(math.MinInt32)-1, math.MinInt32, false) // clamp -> lossy
-	test(int(math.MaxInt32)+1, math.MaxInt32, false)
 	test(2.0, 2, true)
 	test(2.5, 2, false)
 	test("123", 123, true)
 	test("99999999999", -999, false) // overflows int32 parse -> default, lossy
+
+	// An int past MaxInt32 exists only where an int is 64 bits wide. It is built at run time,
+	// because the constant would not compile for a 32-bit target.
+	if strconv.IntSize == 64 {
+		pastInt32 := math.MaxInt32
+		pastInt32++
+		test(pastInt32, math.MaxInt32, false) // clamp -> lossy
+	}
 }
 
 // TestLossless_Int64Ok covers Int64Ok, where every int fits but floats and strings can be lossy.
@@ -138,10 +146,14 @@ func TestLossless_FloatOk(t *testing.T) {
 	test(-(int64(1) << 53), true)
 	test((int64(1)<<53)+1, false)     // 2^53+1 cannot be represented exactly -> lossy
 	test(int64(math.MaxInt64), false) // far beyond 2^53 -> lossy
-	test(int(math.MaxInt64), false)
 	test("3.14159", true)
 	test("not a float", false)
 	test(nil, false)
+
+	// The largest int is past 2^53 only where an int is 64 bits wide
+	if strconv.IntSize == 64 {
+		test(math.MaxInt, false)
+	}
 }
 
 // TestLossless_StringOk covers int and bool formatting, which is always lossless, float
@@ -290,16 +302,20 @@ func TestLossless_SliceScalars(t *testing.T) {
 		require.False(t, ok)
 	}
 
-	// An Inter that a float64 has to round -> lossy float slice.
-	{
-		_, ok := SliceOfFloatOk(customInter((1 << 60) + 1))
-		require.False(t, ok)
-	}
+	// These two need an int past 2^53, which exists only where an int is 64 bits wide. The
+	// value is shifted at run time, because the constant would not compile for a 32-bit target.
+	if strconv.IntSize == 64 {
 
-	// A large Inter that a float64 holds exactly is lossless.
-	{
-		_, ok := SliceOfFloatOk(customInter(1 << 60))
+		large := customInter(1)
+		large <<= 60
+
+		// A large Inter that a float64 holds exactly is lossless.
+		_, ok := SliceOfFloatOk(large)
 		require.True(t, ok)
+
+		// An Inter that a float64 has to round -> lossy float slice.
+		_, ok = SliceOfFloatOk(large + 1)
+		require.False(t, ok)
 	}
 
 	// A small Inter is lossless.

@@ -2,6 +2,7 @@ package convert
 
 import (
 	"math"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -48,11 +49,20 @@ func TestMapOfInt32Ok_FlagFollowsValues(t *testing.T) {
 		ok       bool
 	}{
 		{"int, fits", map[string]int{"a": 5}, map[string]int32{"a": 5}, true},
-		{"int, too large", map[string]int{"a": math.MaxInt64}, map[string]int32{"a": math.MaxInt32}, false},
 		{"int64, too large", map[string]int64{"a": math.MaxInt64}, map[string]int32{"a": math.MaxInt32}, false},
 		{"any, whole numbers", map[string]any{"a": 1}, map[string]int32{"a": 1}, true},
 		{"strings, whole numbers", map[string]string{"a": "1"}, map[string]int32{"a": 1}, true},
 		{"floats, fractions", map[string]float64{"a": 1.5}, map[string]int32{"a": 1}, false},
+	}
+
+	// The largest int is past the int32 range only where an int is 64 bits wide
+	if strconv.IntSize == 64 {
+		tests = append(tests, struct {
+			name     string
+			input    any
+			expected map[string]int32
+			ok       bool
+		}{"int, too large", map[string]int{"a": math.MaxInt}, map[string]int32{"a": math.MaxInt32}, false})
 	}
 
 	for _, test := range tests {

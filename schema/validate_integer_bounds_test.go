@@ -43,7 +43,7 @@ func TestValidateInteger_Gates(t *testing.T) {
 	outOfBounds(300, 8)
 	outOfBounds(-200, 8)
 	outOfBounds(70000, 16)
-	outOfBounds(5_000_000_000, 32)
+	outOfBounds(int64(5_000_000_000), 32)
 }
 
 // TestValidateInteger_OutOfRangeBound demonstrates the bounds-narrowing guard: a schema

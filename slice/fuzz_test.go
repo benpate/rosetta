@@ -1,6 +1,7 @@
 package slice
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -16,8 +17,8 @@ func FuzzIndexOperations(f *testing.F) {
 	f.Add(3, -1)
 	f.Add(3, 99)
 	f.Add(0, -1)
-	f.Add(1, -9223372036854775808)
-	f.Add(1, 9223372036854775807)
+	f.Add(1, math.MinInt)
+	f.Add(1, math.MaxInt)
 
 	f.Fuzz(func(t *testing.T, length int, index int) {
 

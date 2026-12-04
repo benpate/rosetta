@@ -2,6 +2,7 @@ package convert
 
 import (
 	"math"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -36,10 +37,6 @@ func TestInt32Ok_Overflow(t *testing.T) {
 		{"int32 max", int32(math.MaxInt32), math.MaxInt32, true},
 		{"int32 min", int32(math.MinInt32), math.MinInt32, true},
 
-		// int (64-bit) past int32 range — the originally-unguarded path
-		{"int above max", int(math.MaxInt32) + 1, math.MaxInt32, false},
-		{"int below min", int(math.MinInt32) - 1, math.MinInt32, false},
-
 		// int64 past int32 range
 		{"int64 above max", int64(math.MaxInt32) + 1, math.MaxInt32, false},
 		{"int64 below min", int64(math.MinInt32) - 1, math.MinInt32, false},
@@ -59,6 +56,31 @@ func TestInt32Ok_Overflow(t *testing.T) {
 		// interface paths
 		{"Inter above max", testInter(int64(math.MaxInt32) + 1), math.MaxInt32, false},
 		{"Floater 2^31", testFloater(float64(1 << 31)), math.MaxInt32, false},
+	}
+
+	// An int past the int32 range exists only where an int is 64 bits wide. The values are
+	// built at run time, because the constants would not compile for a 32-bit target.
+	if strconv.IntSize == 64 {
+
+		aboveMax := math.MaxInt32
+		aboveMax++
+
+		belowMin := math.MinInt32
+		belowMin--
+
+		cases = append(cases, struct {
+			name   string
+			input  any
+			expect int32
+			ok     bool
+		}{"int above max", aboveMax, math.MaxInt32, false})
+
+		cases = append(cases, struct {
+			name   string
+			input  any
+			expect int32
+			ok     bool
+		}{"int below min", belowMin, math.MinInt32, false})
 	}
 
 	for _, c := range cases {
