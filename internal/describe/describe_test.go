@@ -58,7 +58,7 @@ func TestJSON(t *testing.T) {
 	require.Equal(t, "cannot write this float64 value as JSON", JSON(valueErr))
 
 	//lint:ignore SA1026 the invalid input is what this test is for
-	_, typeErr := json.Marshal(make(chan int))
+	_, typeErr := json.Marshal(make(chan int)) //nolint:staticcheck // golangci-lint does not read the lint:ignore line above
 	require.Equal(t, "cannot write Go type chan int as JSON", JSON(typeErr))
 
 	require.Equal(t, "JSON ended before the value was complete", JSON(io.ErrUnexpectedEOF))
@@ -72,7 +72,7 @@ func TestTemplateParse(t *testing.T) {
 	require.Equal(t, "template calls a function that is not defined: nope, on line 2", TemplateParse(undefinedErr))
 
 	//lint:ignore SA1001 the invalid input is what this test is for
-	_, syntaxErr := template.New("").Parse(`{{if "` + secret + `"}}`)
+	_, syntaxErr := template.New("").Parse(`{{if "` + secret + `"}}`) //nolint:staticcheck // golangci-lint does not read the lint:ignore line above
 	requireClean(t, TemplateParse(syntaxErr))
 	require.Equal(t, "template syntax error, on line 1", TemplateParse(syntaxErr))
 
@@ -112,7 +112,7 @@ func TestTemplateExecute(t *testing.T) {
 func TestRegexp(t *testing.T) {
 
 	//lint:ignore SA1000 the invalid input is what this test is for
-	_, err := regexp.Compile(`^(` + secret + `[a-z`)
+	_, err := regexp.Compile(`^(` + secret + `[a-z`) //nolint:staticcheck // golangci-lint does not read the lint:ignore line above
 	requireClean(t, Regexp(err))
 	require.True(t, strings.HasPrefix(Regexp(err), "invalid regular expression: missing closing"))
 
