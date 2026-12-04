@@ -1,9 +1,13 @@
 package schema
 
 import (
+	"net/http"
 	"testing"
 
+	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/mapof"
 	"github.com/benpate/rosetta/null"
+	"github.com/benpate/rosetta/sliceof"
 	"github.com/stretchr/testify/require"
 )
 
@@ -129,9 +133,7 @@ func (o *anyRequiredObject) GetPointer(name string) (any, bool) {
 	case "trigger":
 		return &o.Trigger, true
 	case "value":
-		// Return the string value itself (not a pointer) so an empty value reads as a zero
-		// value, which is how Any.validateRequiredIf detects a missing required field.
-		return o.Value, true
+		return &o.Value, true
 	}
 	return nil, false
 }
@@ -151,8 +153,69 @@ func TestAny_ValidateRequiredIf(t *testing.T) {
 	require.NoError(t, schema.ValidateRequiredIf(&anyRequiredObject{Trigger: "stop"}))
 
 	// Condition true, value missing -> error.
-	require.Error(t, schema.ValidateRequiredIf(&anyRequiredObject{Trigger: "go", Value: ""}))
+	err := schema.ValidateRequiredIf(&anyRequiredObject{Trigger: "go", Value: ""})
+	require.Error(t, err)
+	require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
+	require.Contains(t, derp.RootMessage(err), "value is required based on condition")
 
 	// Condition true, value present -> no error.
 	require.NoError(t, schema.ValidateRequiredIf(&anyRequiredObject{Trigger: "go", Value: "here"}))
+}
+
+// anyRequiredFields is a struct that reaches each of its fields through a pointer, as a model
+// object does. Its fields are of the kinds an Any element can hold.
+type anyRequiredFields struct {
+	Trigger string
+	Text    string
+	Count   int
+	Map     mapof.Any
+	List    sliceof.Any
+}
+
+// GetPointer returns a pointer to the named field
+func (o *anyRequiredFields) GetPointer(name string) (any, bool) {
+	switch name {
+	case "trigger":
+		return &o.Trigger, true
+	case "text":
+		return &o.Text, true
+	case "count":
+		return &o.Count, true
+	case "map":
+		return &o.Map, true
+	case "list":
+		return &o.List, true
+	}
+	return nil, false
+}
+
+// TestAny_ValidateRequiredIf_StructFields proves that a required-if on an Any element sees
+// through the pointer a struct returns for its field, whatever kind of value the field holds.
+func TestAny_ValidateRequiredIf_StructFields(t *testing.T) {
+
+	for _, field := range []string{"text", "count", "map", "list"} {
+
+		schema := New(Object{Properties: ElementMap{
+			"trigger": String{},
+			field:     Any{RequiredIf: "trigger is go"},
+		}})
+
+		// The condition is true and the field is empty, so it is required
+		err := schema.ValidateRequiredIf(&anyRequiredFields{Trigger: "go"})
+		require.Error(t, err, field)
+		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err), field)
+
+		// The condition is false, so an empty field is accepted
+		require.NoError(t, schema.ValidateRequiredIf(&anyRequiredFields{Trigger: "stop"}), field)
+
+		// The condition is true and the field holds a value
+		full := &anyRequiredFields{
+			Trigger: "go",
+			Text:    "here",
+			Count:   1,
+			Map:     mapof.Any{"a": 1},
+			List:    sliceof.Any{"a"},
+		}
+		require.NoError(t, schema.ValidateRequiredIf(full), field)
+	}
 }

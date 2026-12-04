@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"reflect"
+
 	"github.com/benpate/derp"
 	"github.com/benpate/exp"
 	"github.com/benpate/rosetta/compare"
@@ -58,6 +60,10 @@ func (element Any) validateRequiredIf(schema Schema, path list.List, value any) 
 		return derp.Wrap(err, location, "Getting value for path", path.String())
 	}
 
+	// RULE: A struct hands back a pointer to its field, and a pointer that is not nil never
+	// reads as zero. The value it points to is what has to be present.
+	propertyValue = pointedValue(propertyValue)
+
 	// The value is required, but missing, so.. error.
 	if compare.IsZero(propertyValue) {
 		return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
@@ -65,6 +71,19 @@ func (element Any) validateRequiredIf(schema Schema, path list.List, value any) 
 
 	// The value is required, but present, so.. success.
 	return nil
+}
+
+// pointedValue returns the value that a pointer points to, and any other value unchanged.
+// A nil pointer is returned as it is.
+func pointedValue(value any) any {
+
+	reflected := reflect.ValueOf(value)
+
+	if (reflected.Kind() != reflect.Pointer) || reflected.IsNil() {
+		return value
+	}
+
+	return reflected.Elem().Interface()
 }
 
 // GetElement implements the Element interface
