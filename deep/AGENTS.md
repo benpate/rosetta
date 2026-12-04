@@ -10,6 +10,10 @@ Agent notes for the `deep` package. See [README.md](README.md) for what the pack
 
 **`isSimpleType` accepts a boolean, number, or string, and any array or struct made only of those.** Such a value holds no map, slice, pointer, or interface, so nothing in it can be shared or hide a property. This is how the MongoDB driver's `ObjectID`, `Decimal128`, `Timestamp`, and `Regex` pass. A type that implements `Copier` or `Remover` is never simple, so its own method is still called inside a typed slice. `time.Time` holds a pointer, so it has its own case in both switches.
 
+## Remove refuses a simple struct that would be written out with a matching name
+
+**`refuseMatchingField` returns an error when an exported field of a simple struct, at any depth, is written out under a name the `Matcher` selects.** `Remove` receives the struct by value and cannot delete a field, so passing it through would report success and leave a `bcc` in place. The names tested are the Go name, that name in lowercase (the BSON default), and the names in the `json` and `bson` tags. Unexported fields and a tag of `-` are skipped, which is how the driver's `Decimal128` and `Timestamp` still pass. `Copy` is not affected.
+
 ## A *sliceof.Any is the one pointer both functions follow
 
 **It has its own case in both switches because `schema` stores every new list as one.** `Copy` returns a new pointer to a copied slice. Every other pointer is refused.

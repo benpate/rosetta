@@ -20,6 +20,26 @@ type (
 	testNull      struct{}
 )
 
+// These simple structs are written out with a property that Remove is asked to delete, under
+// the field's Go name, its lowercase name, a json tag, a bson tag, and one level down
+type (
+	testFieldNamed struct{ To, Bcc string }
+	testFieldLower struct{ To, BCC string }
+	testFieldJSON  struct {
+		Hidden string `json:"bcc,omitempty"`
+	}
+	testFieldBSON struct {
+		Hidden string `bson:"bcc"`
+	}
+	testFieldNested  struct{ Inner testFieldJSON }
+	testFieldArray   struct{ Inner [2]testFieldBSON }
+	testFieldSkipped struct {
+		bcc     string
+		Ignored string `json:"-" bson:"-"`
+		Renamed string `json:"blindCopy"`
+	}
+)
+
 // testStruct is a type that Copy and Remove refuse, because it holds a map
 type testStruct struct {
 	Secret string

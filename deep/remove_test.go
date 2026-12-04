@@ -2,6 +2,8 @@ package deep
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -416,4 +418,53 @@ func TestRemoveFunc(t *testing.T) {
 
 		require.Error(t, RemoveFunc(value, HasPrefix("x-")))
 	})
+}
+
+// TestRemove_RefusesAStructFieldItCannotDelete proves that a struct made only of simple fields is
+// refused when one of them is written out under a name to remove, wherever it is held.
+func TestRemove_RefusesAStructFieldItCannotDelete(t *testing.T) {
+
+	values := map[string]any{
+		"Go name":          testFieldNamed{To: "a", Bcc: "b"},
+		"lowercase name":   testFieldLower{To: "a", BCC: "b"},
+		"json tag":         testFieldJSON{Hidden: "b"},
+		"bson tag":         testFieldBSON{Hidden: "b"},
+		"nested struct":    testFieldNested{Inner: testFieldJSON{Hidden: "b"}},
+		"array of structs": testFieldArray{},
+		"in a typed slice": []testFieldJSON{{Hidden: "b"}},
+		"in an array":      [1]testFieldJSON{{Hidden: "b"}},
+		"in a typed map":   map[string]testFieldBSON{"a": {Hidden: "b"}},
+		"in a document":    map[string]any{"a": []any{testFieldNamed{Bcc: "b"}}},
+		"empty typed list": []testFieldJSON{},
+	}
+
+	for name, value := range values {
+		t.Run(name, func(t *testing.T) {
+
+			err := Remove(value, "bcc")
+			require.Error(t, err)
+			require.Equal(t, http.StatusInternalServerError, derp.ErrorCode(err))
+			require.Equal(t, "Cannot remove a property that is a struct field", derp.RootMessage(err))
+
+			// The error names the type and never the value
+			require.NotContains(t, fmt.Sprintf("%+v", err), `"b"`)
+		})
+	}
+}
+
+// TestRemove_PassesAStructWithNoMatchingField proves that a simple struct still passes when no
+// field is written out under a name to remove.
+func TestRemove_PassesAStructWithNoMatchingField(t *testing.T) {
+
+	// An unexported field, a field with the tag "-", and a renamed field are not written as "bcc"
+	require.NoError(t, Remove(testFieldSkipped{bcc: "b", Ignored: "b", Renamed: "b"}, "bcc", "ignored2"))
+	require.NoError(t, Remove([]testFieldSkipped{{}}, "bcc"))
+
+	// Another name leaves the same types alone
+	require.NoError(t, Remove(testFieldJSON{Hidden: "b"}, "bto"))
+	require.NoError(t, Remove(testFieldNamed{Bcc: "b"}, "bto"))
+
+	// A prefix Matcher sees the same names
+	require.Error(t, RemoveFunc(testFieldJSON{}, HasPrefix("bc")))
+	require.NoError(t, RemoveFunc(testFieldJSON{}, HasPrefix("x-")))
 }

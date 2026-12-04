@@ -28,7 +28,7 @@ Booleans, numbers, strings, `time.Time`, and every map, slice, and array of them
 
 ### What is refused
 
-A pointer, function, channel, or a struct that holds a map, slice, pointer, or interface is an error in both functions, wherever it is nested. A copy that still shared a pointer would not be a deep copy, and a property left behind inside a struct would go unnoticed. That rules out the driver's `primitive.D`, which is a slice of such structs. The one pointer both functions follow is a `*sliceof.Any`, which is how [schema](../schema/README.md) stores a new list. A type can opt in by implementing `deep.Copier` or `deep.Remover`:
+A pointer, function, channel, or a struct that holds a map, slice, pointer, or interface is an error in both functions, wherever it is nested. `Remove` also returns an error for a struct of simple fields when one of them is written out under a name it was asked to remove, since it cannot delete a struct field. A copy that still shared a pointer would not be a deep copy, and a property left behind inside a struct would go unnoticed. That rules out the driver's `primitive.D`, which is a slice of such structs. The one pointer both functions follow is a `*sliceof.Any`, which is how [schema](../schema/README.md) stores a new list. A type can opt in by implementing `deep.Copier` or `deep.Remover`:
 
 ```go
 // Copy returns a deep copy of this Envelope. It is given its own depth, and passes
