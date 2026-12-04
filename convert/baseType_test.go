@@ -2,6 +2,7 @@ package convert
 
 import (
 	"math"
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -51,4 +52,41 @@ func TestBaseTypeOK_Shapes(t *testing.T) {
 		_, ok = BaseTypeOK([]any{nil})
 		require.False(t, ok, "nil is not a base type")
 	})
+}
+
+// TestBaseTypeOK_UnsignedKeepsItsValue proves that every unsigned kind comes back holding the
+// number it went in with. A uint32 above MaxInt32 has to widen on a 32-bit build, not wrap.
+func TestBaseTypeOK_UnsignedKeepsItsValue(t *testing.T) {
+
+	for _, value := range []any{
+		uint8(math.MaxUint8),
+		uint16(math.MaxUint16),
+		uint32(math.MaxUint32),
+		uint(math.MaxUint32),
+		uint64(math.MaxUint32),
+		uintptr(math.MaxUint32),
+		uint32(0),
+	} {
+		result, ok := BaseTypeOK(value)
+		require.True(t, ok, "%T", value)
+
+		// The result is an int or an int64, by kind and by platform. Either way it is not negative.
+		back, lossless := Int64Ok(result, -1)
+		require.True(t, lossless, "%T came back as %T", value, result)
+		require.Equal(t, reflect.ValueOf(value).Uint(), uint64(back), "%T", value)
+		require.GreaterOrEqual(t, back, int64(0), "%T", value)
+	}
+
+	// The types that 64-bit callers already receive do not change
+	result, _ := BaseTypeOK(uint32(7))
+	require.IsType(t, int(0), result)
+
+	result, _ = BaseTypeOK(uint(7))
+	require.IsType(t, int(0), result)
+
+	result, _ = BaseTypeOK(uint64(7))
+	require.IsType(t, int64(0), result)
+
+	result, _ = BaseTypeOK(uintptr(7))
+	require.IsType(t, int64(0), result)
 }

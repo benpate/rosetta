@@ -103,10 +103,7 @@ func BaseTypeOK(value any) (any, bool) {
 	case reflect.Int64:
 		return reflectValue.Int(), true
 
-	case reflect.Uint8, reflect.Uint16, reflect.Uint32:
-		return int(reflectValue.Uint()), true
-
-	case reflect.Uint, reflect.Uint64, reflect.Uintptr:
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
 
 		// RULE: A value too large for an int64 is refused, never wrapped to a negative number
 		if reflectValue.Uint() > math.MaxInt64 {
@@ -165,15 +162,19 @@ func BaseTypeOK(value any) (any, bool) {
 	return nil, false
 }
 
-// baseUint returns an unsigned value that fits an int64 as an int when its kind is uint, and as
-// an int64 otherwise
+// baseUint returns an unsigned value that fits an int64 as an int64 when its kind is uint64 or
+// uintptr, and otherwise as an int when it fits one
 func baseUint(value reflect.Value) any {
 
-	if (value.Kind() == reflect.Uint) && (value.Uint() <= math.MaxInt) {
-		return int(value.Uint())
+	unsigned := value.Uint()
+	isWide := (value.Kind() == reflect.Uint64) || (value.Kind() == reflect.Uintptr)
+
+	// A uint32 or uint does not fit a 32-bit int once it passes MaxInt32, so it widens instead
+	if !isWide && (unsigned <= math.MaxInt) {
+		return int(unsigned) // #nosec G115 -- guarded on this line: the value is at most MaxInt
 	}
 
-	return int64(value.Uint())
+	return int64(unsigned) // #nosec G115 -- the only caller refuses a value above MaxInt64
 }
 
 // mapKeyOk names a map key of any type as a string, and returns TRUE if the name is exact.
