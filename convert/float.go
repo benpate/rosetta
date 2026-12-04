@@ -3,8 +3,10 @@ package convert
 import (
 	"io"
 	"math"
+	"math/big"
 	"reflect"
 	"strconv"
+	"strings"
 )
 
 // Float forces a conversion from an arbitrary value into a float64.
@@ -32,8 +34,8 @@ func FloatDefault(value any, defaultValue float64) float64 {
 // Bools map losslessly to 0/1 with Ok=true
 // Floats and integers convert with Ok=true when the float64 holds the same value. Above 2^53
 // a float64 skips some integers, and one that it rounds is lossy (Ok=false)
-// String values are parsed as a float64; a clean parse is lossless (Ok=true), otherwise the
-// default value is returned with Ok=false
+// String values are parsed as a float64; a clean parse is lossless (Ok=true), except for a whole
+// number that the float64 has to round. A failed parse returns the default value with Ok=false
 // A slice of length 1 carries the Ok of its single element; an empty or longer slice is lossy (Ok=false)
 // Known interfaces (Inter, Floater, Stringer) are handled like their corresponding types.
 // All other values return the default value with Ok=false
@@ -81,7 +83,7 @@ func FloatOk(value any, defaultValue float64) (float64, bool) {
 			return defaultValue, false
 		}
 
-		return result, true
+		return result, stringIsExactFloat64(v, result)
 
 		// []string is useful for parsing url.Values data
 	case []string:
@@ -143,4 +145,26 @@ func int64IsExactFloat64(value int64) bool {
 	}
 
 	return int64(asFloat) == value
+}
+
+// stringIsExactFloat64 reports whether the float64 parsed from a string holds the same value.
+// Only text written as a whole number is checked; a decimal fraction is rarely exact in binary.
+func stringIsExactFloat64(original string, parsed float64) bool {
+
+	// RULE: Only text written as a whole number is checked. A fraction, an exponent, or any
+	// other form keeps the "clean parse" rule.
+	digits := strings.TrimLeft(strings.TrimLeft(original, "+-"), "0")
+
+	if strings.Trim(digits, "0123456789") != "" {
+		return true
+	}
+
+	// A whole number below 2^53 always parses exactly, so only larger ones need the comparison
+	if math.Abs(parsed) < 0x1p53 {
+		return true
+	}
+
+	// Write every digit the float64 holds, and compare them with the digits that were given
+	exact := new(big.Float).SetFloat64(math.Abs(parsed)).Text('f', 0)
+	return exact == digits
 }
