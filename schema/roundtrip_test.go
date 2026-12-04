@@ -132,10 +132,6 @@ func TestRoundTrip_Array(t *testing.T) {
 
 // TestRoundTrip_Object confirms that every Object field (including nested
 // properties, wildcard, and required-if) survives a round trip.
-//
-// Note: the object's own Required is left false because Object.UnmarshalMap
-// intentionally propagates a true Required down to child properties -- a
-// pre-existing behavior unrelated to field preservation.
 func TestRoundTrip_Object(t *testing.T) {
 
 	original := Object{
@@ -159,4 +155,73 @@ func TestRoundTrip_NilEnum(t *testing.T) {
 
 	require.Equal(t, String{MaxLength: 10}, result)
 	require.Nil(t, result.(String).Enum)
+}
+
+// TestRoundTrip_RequiredObject proves that a required Object comes back with each property's
+// own Required unchanged, whatever the property's type, where some used to come back required.
+func TestRoundTrip_RequiredObject(t *testing.T) {
+
+	original := Object{
+		Required: true,
+		Properties: ElementMap{
+			"any":     Any{},
+			"array":   Array{Items: String{}},
+			"boolean": Boolean{},
+			"integer": Integer{},
+			"number":  Number{},
+			"string":  String{},
+			"object": Object{Properties: ElementMap{
+				"deep": Number{},
+			}},
+			"requiredInteger": Integer{Required: true},
+			"requiredObject": Object{Required: true, Properties: ElementMap{
+				"deep":         Boolean{},
+				"requiredDeep": Boolean{Required: true},
+			}},
+		},
+	}
+
+	require.Equal(t, original, roundTrip(t, original))
+
+	// The same holds through JSON text, which is how a schema is stored
+	encoded, err := json.Marshal(New(original))
+	require.NoError(t, err)
+
+	var decoded Schema
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	require.Equal(t, original, decoded.Element)
+}
+
+// TestObject_UnmarshalMap_RequiredDefault pins the rule the round trip has to live with: a
+// hand-written required Object makes each property required unless the property says otherwise.
+func TestObject_UnmarshalMap_RequiredDefault(t *testing.T) {
+
+	data := map[string]any{
+		"type":     "object",
+		"required": true,
+		"properties": map[string]any{
+			"silent":   map[string]any{"type": "integer"},
+			"optional": map[string]any{"type": "integer", "required": false},
+		},
+	}
+
+	var object Object
+	require.NoError(t, object.UnmarshalMap(data))
+
+	require.True(t, object.Properties["silent"].IsRequired())
+	require.False(t, object.Properties["optional"].IsRequired())
+
+	// A property whose map is nil is skipped, and does not panic
+	require.NotPanics(t, func() {
+		var empty Object
+		_ = empty.UnmarshalMap(map[string]any{
+			"type":       "object",
+			"required":   true,
+			"properties": map[string]any{"nothing": map[string]any(nil)},
+		})
+	})
+
+	// The caller's own map is not written into
+	_, isStated := data["properties"].(map[string]any)["silent"].(map[string]any)["required"]
+	require.False(t, isStated)
 }

@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"maps"
+
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/list"
@@ -145,8 +147,19 @@ func (element Object) MarshalMap() map[string]any {
 
 	properties := make(map[string]any, len(element.Properties))
 
-	for key, element := range element.Properties {
-		properties[key] = element.MarshalMap()
+	for key, property := range element.Properties {
+
+		propertyMap := property.MarshalMap()
+
+		// RULE: Beneath a required Object, every property states its own "required". A
+		// property that left it out would be read back as required (see UnmarshalMap).
+		if element.Required {
+			if _, isStated := propertyMap["required"]; !isStated {
+				propertyMap["required"] = false
+			}
+		}
+
+		properties[key] = propertyMap
 	}
 
 	result := map[string]any{
@@ -194,8 +207,13 @@ func (element *Object) UnmarshalMap(data map[string]any) error {
 
 			if propertyMap, ok := value.(map[string]any); ok {
 
-				if _, ok := propertyMap["required"]; !ok && element.Required {
-					propertyMap["required"] = true
+				// A required Object makes each property required, unless the property says
+				// otherwise. The default goes into a copy, never into the caller's own map.
+				if _, isStated := propertyMap["required"]; !isStated && element.Required {
+					withDefault := make(map[string]any, len(propertyMap)+1)
+					maps.Copy(withDefault, propertyMap)
+					withDefault["required"] = true
+					propertyMap = withDefault
 				}
 
 				// Errors are intentionally tolerated: a property using an unsupported construct
