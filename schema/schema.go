@@ -210,7 +210,7 @@ func (schema Schema) GetStringElement(path string) (String, bool) {
 func (schema *Schema) Inherit(parent Schema) {
 
 	if isNil(schema.Element) {
-		schema.Element = parent.Element
+		schema.Element = copyInherited(parent.Element)
 		return
 	}
 

@@ -102,9 +102,10 @@ func (element Object) Inherit(parent Element) {
 
 		property, isPresent := element.Properties[propertyName]
 
-		// A property the child does not declare is taken from the parent as-is
+		// A property the child does not declare is taken from the parent. It is a copy, so that
+		// a later merge into the child cannot write into the parent's own Properties.
 		if !isPresent {
-			element.Properties[propertyName] = parentProperty
+			element.Properties[propertyName] = copyInherited(parentProperty)
 			continue
 		}
 

@@ -215,3 +215,67 @@ func TestSchema_Match_UnknownField(t *testing.T) {
 	require.Error(t, err)
 	require.False(t, match)
 }
+
+// TestSchema_Inherit_LeavesParentsUnchanged proves that inheriting from two parents changes
+// neither one. A nested Object taken from the first parent used to share its Properties map,
+// so the second parent's fields were written into the first.
+func TestSchema_Inherit_LeavesParentsUnchanged(t *testing.T) {
+
+	newParentA := func() Schema {
+		return New(Object{Properties: ElementMap{
+			"data": Object{Properties: ElementMap{
+				"a":    String{},
+				"deep": Object{Properties: ElementMap{"x": String{}}},
+			}},
+		}})
+	}
+
+	newParentB := func() Schema {
+		return New(Object{Properties: ElementMap{
+			"data": Object{Properties: ElementMap{
+				"b":    Integer{},
+				"deep": Object{Properties: ElementMap{"y": Boolean{}}},
+			}},
+		}})
+	}
+
+	parentA := newParentA()
+	parentB := newParentB()
+
+	// A child that declares no "data" of its own takes it from the first parent
+	child := New(Object{Properties: ElementMap{"title": String{}}})
+	child.Inherit(parentA)
+	child.Inherit(parentB)
+
+	// The child holds the merged result, at both depths
+	for _, path := range []string{"title", "data.a", "data.b", "data.deep.x", "data.deep.y"} {
+		_, ok := child.GetElement(path)
+		require.True(t, ok, "child is missing %s", path)
+	}
+
+	// Neither parent has changed
+	require.Equal(t, newParentA(), parentA)
+	require.Equal(t, newParentB(), parentB)
+}
+
+// TestSchema_Inherit_EmptyChildLeavesParentsUnchanged covers a child with no element at all,
+// which takes the first parent's whole element and then merges the second into it.
+func TestSchema_Inherit_EmptyChildLeavesParentsUnchanged(t *testing.T) {
+
+	parentA := New(Object{Properties: ElementMap{"a": String{}}})
+	parentB := New(Object{Properties: ElementMap{"b": Integer{}}})
+
+	child := Schema{}
+	child.Inherit(parentA)
+	child.Inherit(parentB)
+
+	_, ok := child.GetElement("a")
+	require.True(t, ok)
+
+	_, ok = child.GetElement("b")
+	require.True(t, ok)
+
+	// The second parent's field must not appear in the first parent
+	require.Equal(t, New(Object{Properties: ElementMap{"a": String{}}}), parentA)
+	require.Equal(t, New(Object{Properties: ElementMap{"b": Integer{}}}), parentB)
+}

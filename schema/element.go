@@ -66,6 +66,27 @@ func inheritElement(child Element, parent Element) Element {
 	return child
 }
 
+// copyInherited returns an element that a child can take from its parent and merge into later.
+// An Object gets its own Properties map, at every depth. Every other element is returned as it is.
+func copyInherited(element Element) Element {
+
+	object, isObject := element.(Object)
+
+	if !isObject {
+		return element
+	}
+
+	// RULE: Only Properties is copied, because it is the only thing inheritance writes into
+	properties := make(ElementMap, len(object.Properties))
+
+	for name, property := range object.Properties {
+		properties[name] = copyInherited(property)
+	}
+
+	object.Properties = properties
+	return object
+}
+
 // UnmarshalJSON tries to parse a []byte into a schema.Element
 func UnmarshalJSON(data []byte) (Element, error) {
 
