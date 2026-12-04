@@ -13,6 +13,10 @@ import (
 // limit: without one, deeply nested input drives unbounded recursion here.
 const cssMaxNestingDepth = 4
 
+// cssMaxDeclarationLength is the longest single declaration, in bytes, that is sanitized. A
+// longer one is dropped, because the CSS parser's cost grows with the square of its length.
+const cssMaxDeclarationLength = 16384
+
 // cssWhitespace lists the characters CSS treats as whitespace between tokens.
 const cssWhitespace = " \t\r\n\f"
 
@@ -364,9 +368,20 @@ func normalizeCSSDeclarations(declarations string) string {
 	// there is no string literal for one to hide inside.
 	for _, declaration := range strings.Split(declarations, ";") {
 
-		if fields := strings.FieldsFunc(declaration, isCSSWhitespace); len(fields) > 0 {
-			result = append(result, strings.Join(fields, " "))
+		fields := strings.FieldsFunc(declaration, isCSSWhitespace)
+
+		if len(fields) == 0 {
+			continue
 		}
+
+		normalized := strings.Join(fields, " ")
+
+		// RULE: Drop a declaration too long to parse in reasonable time. Its siblings are kept.
+		if len(normalized) > cssMaxDeclarationLength {
+			continue
+		}
+
+		result = append(result, normalized)
 	}
 
 	return strings.Join(result, "; ")

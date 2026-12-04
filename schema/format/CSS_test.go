@@ -1,6 +1,7 @@
 package format
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -560,4 +561,63 @@ func TestCSSDeclarations_NotInterchangeableWithCSS(t *testing.T) {
 	result, err = declarationsFormat(stylesheet)
 	require.Nil(t, err)
 	require.Equal(t, "", result)
+}
+
+// TestCSS_LongDeclarationIsDropped proves that a declaration over the length limit is dropped
+// on its own, and that the declarations and rules around it are kept.
+func TestCSS_LongDeclarationIsDropped(t *testing.T) {
+
+	validate := CSS("")
+
+	// One byte over the limit, counting the property name, the colon, and the space after it
+	tooLong := "margin: " + strings.Repeat("1", cssMaxDeclarationLength-len("margin: ")+1)
+
+	result, err := validate("a { color: red; " + tooLong + "; padding: 0 } b { color: blue }")
+	require.Nil(t, err)
+	require.Equal(t, "a { color: red; padding: 0; }\nb { color: blue; }\n", result)
+
+	// A declaration exactly at the limit is kept
+	atLimit := "margin: " + strings.Repeat("1", cssMaxDeclarationLength-len("margin: "))
+
+	result, err = validate("a { " + atLimit + " }")
+	require.Nil(t, err)
+	require.Equal(t, "a { "+atLimit+"; }\n", result)
+
+	// Whitespace does not count, because it is collapsed before the declaration is measured
+	padded := "color:" + strings.Repeat("\n\t ", cssMaxDeclarationLength) + "red"
+
+	result, err = validate("a { " + padded + " }")
+	require.Nil(t, err)
+	require.Equal(t, "a { color: red; }\n", result)
+
+	// The same limit applies to a bare declaration list
+	declarations, err := CSSDeclarations("")("color: red; " + tooLong)
+	require.Nil(t, err)
+	require.Equal(t, "color: red;", declarations)
+}
+
+// TestCSS_LongDeclarationCostIsBounded proves that one huge declaration costs little memory.
+// The parser's work on it grew with the square of its length, which showed as gigabytes allocated.
+func TestCSS_LongDeclarationCostIsBounded(t *testing.T) {
+
+	validate := CSS("")
+
+	for _, token := range []string{"-", "/", "&", "(", "1 ", "!important"} {
+
+		payload := "a{margin:" + strings.Repeat(token, 200_000/len(token)) + "} b{color:red}"
+
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+
+		result, err := validate(payload)
+
+		runtime.ReadMemStats(&after)
+
+		require.Nil(t, err)
+		require.Equal(t, "b { color: red; }\n", result, "token %q", token)
+
+		// A 200 KB input should cost a few megabytes. Without the limit it cost thousands.
+		allocated := after.TotalAlloc - before.TotalAlloc
+		require.Less(t, allocated, uint64(64<<20), "token %q allocated %d bytes", token, allocated)
+	}
 }
