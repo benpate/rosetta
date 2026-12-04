@@ -54,3 +54,19 @@ func TestEqual_Strings(t *testing.T) {
 
 	require.True(t, Equal(map1, map2))
 }
+
+// TestEqual_DifferentKeysWithZeroValues proves that two maps with different keys are not equal
+// when their values are zero values. A missing key reads as the zero value, which used to match.
+func TestEqual_DifferentKeysWithZeroValues(t *testing.T) {
+
+	require.False(t, Equal(map[string]int{"a": 0}, map[string]int{"b": 0}))
+	require.True(t, NotEqual(map[string]int{"a": 0}, map[string]int{"b": 0}))
+
+	require.False(t, Equal(map[string]string{"a": ""}, map[string]string{"b": "x"}))
+	require.False(t, Equal(map[string]bool{"a": false}, map[string]bool{"b": false}))
+	require.False(t, Equal(map[string]float64{"a": 0, "b": 1}, map[string]float64{"b": 1, "c": 0}))
+
+	// The same keys with zero values are still equal
+	require.True(t, Equal(map[string]int{"a": 0}, map[string]int{"a": 0}))
+	require.True(t, Equal(map[string]string{"a": ""}, map[string]string{"a": ""}))
+}

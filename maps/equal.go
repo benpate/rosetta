@@ -8,9 +8,17 @@ func Equal[T comparable](map1 map[string]T, map2 map[string]T) bool {
 		return false
 	}
 
-	// Items at each index must be identical
-	for key := range map1 {
-		if map1[key] != map2[key] {
+	// Every key in the first map must be in the second, holding the same value. A missing
+	// key reads as the zero value, so it has to be checked for and not just compared.
+	for key, value := range map1 {
+
+		other, found := map2[key]
+
+		if !found {
+			return false
+		}
+
+		if value != other {
 			return false
 		}
 	}

@@ -34,19 +34,7 @@ func (x String) IsMap() bool {
 
 // Equal returns TRUE if this map has the same keys and values as the provided map.
 func (x String) Equal(value map[string]string) bool {
-	// Lengths must be identical
-	if len(x) != len(value) {
-		return false
-	}
-
-	// Items at each index must be identical
-	for key := range x {
-		if x[key] != value[key] {
-			return false
-		}
-	}
-
-	return true
+	return maps.Equal(x, value)
 }
 
 // NotEqual returns TRUE if this map differs from the provided map.
