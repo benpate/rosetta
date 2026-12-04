@@ -117,6 +117,8 @@ func FuzzSafeURL(f *testing.F) {
 	f.Add("../relative")
 	f.Add("?query=1")
 	f.Add("#fragment")
+	f.Add("///evil.example/x")
+	f.Add(" //evil.example/x")
 	f.Add(`/\evil.example/x`)
 	f.Add(`\\evil.example/x`)
 
@@ -139,6 +141,14 @@ func FuzzSafeURL(f *testing.F) {
 			require.Equal(t, "", parsed.Host, "scheme-relative URL survived: %q", result)
 		} else {
 			require.Contains(t, []string{"http", "https"}, parsed.Scheme, "dangerous scheme survived: %q", result)
+		}
+
+		// A browser strips outer spaces and control characters, and then reads a leading "//"
+		// as a host. url.Parse does neither, so these are checked on the text itself.
+		require.Equal(t, result, strings.TrimFunc(result, isURLPadding), "padding survived: %q", result)
+
+		if parsed.Scheme == "" {
+			require.False(t, strings.HasPrefix(result, "//"), "scheme-relative URL survived: %q", result)
 		}
 
 		// A browser reads a backslash as a slash, so none may survive

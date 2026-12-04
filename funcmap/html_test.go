@@ -42,7 +42,7 @@ func TestHTMLFuncs_URLsAndStrings(t *testing.T) {
 	// Scheme-relative URLs have an empty scheme but a host, so a browser treats
 	// them as off-site absolute URLs — reject them.
 	require.Equal(t, "", safeURL("//evil.example/phish"))
-	// Leading-whitespace tricks fail to parse and must fail closed.
+	// A leading tab is refused before the value is parsed
 	require.Equal(t, "", safeURL("\tjavascript:alert(1)"))
 
 	require.Equal(t, "a+b", f["queryEscape"].(func(string) string)("a b"))
@@ -194,4 +194,30 @@ func TestAddQueryParams_TrailingSeparator(t *testing.T) {
 	require.Equal(t, "/page?a=1", addQueryParams("a=1", "/page?"))
 	require.Equal(t, "/page?b=2&a=1", addQueryParams("a=1", "/page?b=2&"))
 	require.Equal(t, "/page?a=1#section", addQueryParams("a=1", "/page?#section"))
+}
+
+// TestSafeURL_RefusesHiddenSchemeRelativeURLs proves that the shapes a browser reads as
+// "//host", and url.Parse reads as a relative path with no host, are refused.
+func TestSafeURL_RefusesHiddenSchemeRelativeURLs(t *testing.T) {
+
+	for _, value := range []string{
+		"///evil.example/x",
+		"////evil.example",
+		" //evil.example/x",
+		"\n//evil.example/x",
+		"\x00//evil.example/x",
+		"//evil.example/x ",
+		" /stream/123",
+		"/stream/123 ",
+		" https://evil.example/x",
+		" javascript:alert(1)",
+	} {
+		require.Equal(t, "", safeURL(value), "%q", value)
+	}
+
+	// A space or a doubled slash inside a same-site path is not a host
+	require.Equal(t, "/a b/c", safeURL("/a b/c"))
+	require.Equal(t, "/a//b", safeURL("/a//b"))
+	require.Equal(t, "/", safeURL("/"))
+	require.Equal(t, "?q=1", safeURL("?q=1"))
 }

@@ -237,6 +237,17 @@ func safeURL(value string) string {
 		return ""
 	}
 
+	// RULE: No outer spaces or control characters. A browser strips them before it reads the
+	// URL, so " //host" is the off-site "//host", while url.Parse sees a relative path.
+	if strings.TrimFunc(value, isURLPadding) != value {
+		return ""
+	}
+
+	// RULE: No leading "//". url.Parse finds no host in "///host", and a browser does.
+	if strings.HasPrefix(value, "//") {
+		return ""
+	}
+
 	parsed, err := url.Parse(value)
 
 	if err != nil {
@@ -260,6 +271,12 @@ func safeURL(value string) string {
 	}
 
 	return value
+}
+
+// isURLPadding reports whether a browser strips this rune from either end of a URL: a space
+// or a C0 control character
+func isURLPadding(r rune) bool {
+	return r <= ' '
 }
 
 // safeAttr validates an HTML attribute value and returns it as a trusted
