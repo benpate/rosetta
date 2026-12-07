@@ -190,3 +190,88 @@ func TestRequiredIf_Array_ItemConditionsAreNotEvaluated(t *testing.T) {
 	}
 	require.NoError(t, schema.ValidateRequiredIf(&listed))
 }
+
+// TestRequiredIf_Object proves that an Object's own condition is evaluated, and that it refuses
+// only an absent Object, as Required does.
+func TestRequiredIf_Object(t *testing.T) {
+
+	schema := New(Object{Properties: ElementMap{
+		"adapter": String{},
+		"s3": Object{
+			RequiredIf: "adapter is S3",
+			Properties: ElementMap{"bucket": String{}},
+		},
+	}})
+
+	test := func(name string, value mapof.Any, wantError bool) {
+		t.Run(name, func(t *testing.T) {
+
+			err := schema.ValidateRequiredIf(&value)
+
+			if !wantError {
+				require.NoError(t, err)
+				return
+			}
+
+			require.Error(t, err)
+			require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
+			require.Equal(t, "Field: s3 is required based on condition: adapter is S3", derp.RootMessage(err))
+		})
+	}
+
+	// The condition is true and the Object is absent. A missing key is not tested here: Get
+	// reports it as an error for every element type, which is a separate defect.
+	test("nil value", mapof.Any{"adapter": "S3", "s3": nil}, true)
+	test("nil map", mapof.Any{"adapter": "S3", "s3": mapof.Any(nil)}, true)
+
+	// The condition is true and the Object is present, even when empty
+	test("empty object", mapof.Any{"adapter": "S3", "s3": mapof.Any{}}, false)
+	test("full object", mapof.Any{"adapter": "S3", "s3": mapof.Any{"bucket": "b"}}, false)
+
+	// The condition is false
+	test("other adapter, absent", mapof.Any{"adapter": "Disk", "s3": nil}, false)
+}
+
+// requiredIfStruct holds an Object as a struct field, which Get returns as a pointer.
+type requiredIfStruct struct {
+	Adapter string
+	S3      *mapof.Any
+}
+
+// GetPointer implements the PointerGetter interface
+func (value *requiredIfStruct) GetPointer(name string) (any, bool) {
+	switch name {
+	case "adapter":
+		return &value.Adapter, true
+	case "s3":
+		return &value.S3, true
+	}
+	return nil, false
+}
+
+// TestRequiredIf_Object_StructField proves that an Object held in a struct field is judged by the
+// value the field holds, and not by the pointer that Get returns for it.
+func TestRequiredIf_Object_StructField(t *testing.T) {
+
+	schema := New(Object{Properties: ElementMap{
+		"adapter": String{},
+		"s3":      Object{RequiredIf: "adapter is S3", Properties: ElementMap{"bucket": String{}}},
+	}})
+
+	require.Error(t, schema.ValidateRequiredIf(&requiredIfStruct{Adapter: "S3"}))
+	require.NoError(t, schema.ValidateRequiredIf(&requiredIfStruct{Adapter: "S3", S3: &mapof.Any{}}))
+	require.NoError(t, schema.ValidateRequiredIf(&requiredIfStruct{Adapter: "Disk"}))
+}
+
+// TestRequiredIf_Wildcard_IsNotEvaluated pins that a condition on an Object's Wildcard is never
+// evaluated, which is the rule for an Array's items.
+func TestRequiredIf_Wildcard_IsNotEvaluated(t *testing.T) {
+
+	schema := New(Object{
+		Properties: ElementMap{"adapter": String{}},
+		Wildcard:   String{RequiredIf: "adapter is S3"},
+	})
+
+	value := mapof.Any{"adapter": "S3", "anything": ""}
+	require.NoError(t, schema.ValidateRequiredIf(&value))
+}

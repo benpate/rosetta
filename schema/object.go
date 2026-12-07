@@ -4,6 +4,7 @@ import (
 	"maps"
 
 	"github.com/benpate/derp"
+	"github.com/benpate/exp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/list"
 )
@@ -70,6 +71,13 @@ func (element Object) validateRequiredIf(schema Schema, path list.List, globalVa
 
 	const location = "schema.Object.validateRequiredIf"
 
+	// Check this Object's own condition before its properties' conditions
+	if err := element.validateOwnRequiredIf(schema, path, globalValue); err != nil {
+		return err
+	}
+
+	// RULE: A Wildcard's condition is not evaluated, as with an Array's items, because a
+	// condition is a path from the schema root and cannot name "this key"
 	for name, subElement := range element.Properties {
 		subPath := path.PushTail(name)
 		if err := subElement.validateRequiredIf(schema, subPath, globalValue); err != nil {
@@ -77,6 +85,44 @@ func (element Object) validateRequiredIf(schema Schema, path list.List, globalVa
 		}
 	}
 
+	return nil
+}
+
+// validateOwnRequiredIf returns an error if this Object's condition is true but the Object is
+// absent, which is the same test that Required applies
+func (element Object) validateOwnRequiredIf(schema Schema, path list.List, globalValue any) error {
+
+	const location = "schema.Object.validateOwnRequiredIf"
+
+	if element.RequiredIf == "" {
+		return nil
+	}
+
+	// Evaluate the condition against the whole value
+	isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
+
+	if err != nil {
+		return derp.Wrap(err, location, "Evaluating condition")
+	}
+
+	if !isRequired {
+		return nil
+	}
+
+	// Find this Object's value, measured from the schema root
+	localValue, err := schema.Get(globalValue, path.String())
+
+	if err != nil {
+		return derp.Wrap(err, location, "Getting value for path", path.String())
+	}
+
+	// RULE: As with Required, only an absent Object is refused, and an empty one is present.
+	// A struct hands back a pointer to its field, so the pointed-to value is what is tested.
+	if isNil(pointedValue(localValue)) {
+		return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
+	}
+
+	// Present and accounted for
 	return nil
 }
 
