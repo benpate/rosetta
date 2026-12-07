@@ -5,6 +5,7 @@ package describe
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -150,6 +151,27 @@ func Regexp(err error) string {
 	}
 
 	return "invalid regular expression"
+}
+
+// XML describes an error returned by encoding/xml
+func XML(err error) string {
+
+	if err == nil {
+		return ""
+	}
+
+	var syntaxError *xml.SyntaxError
+
+	// RULE: Msg quotes the entity and element names it read, so only the line is kept
+	if errors.As(err, &syntaxError) {
+		return "XML syntax error on line " + strconv.Itoa(syntaxError.Line)
+	}
+
+	if errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) {
+		return "XML ended before the element was complete"
+	}
+
+	return "XML could not be read: " + typeName(err)
 }
 
 // typeName names an error's Go type

@@ -2,6 +2,7 @@ package tests
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"strings"
@@ -19,6 +20,9 @@ import (
 
 // plantedSecret is a value that every case below refuses, so each error path sees it.
 const plantedSecret = "PLANTED~SECRET~9f3a"
+
+// plantedXMLName is planted where XML reads a name, which cannot hold the "~" in plantedSecret.
+const plantedXMLName = "PlantedSecret9f3a"
 
 // plantedNumber is a number too large for an int8, which encoding/json quotes in its own error.
 const plantedNumber = "4111111111111111"
@@ -70,6 +74,18 @@ func TestErrors_NameNoValue(t *testing.T) {
 		"loose.Int64.UnmarshalJSON": func() error {
 			var value loose.Int64
 			return value.UnmarshalJSON([]byte(`{"password":"` + plantedSecret + `"`))
+		},
+		"loose.Int64.UnmarshalXML/entity": func() error {
+			var value struct {
+				N loose.Int64 `xml:"n"`
+			}
+			return xml.Unmarshal([]byte(`<v><n>&`+plantedXMLName+`;</n></v>`), &value)
+		},
+		"loose.Int64.UnmarshalXML/element": func() error {
+			var value struct {
+				N loose.Int64 `xml:"n"`
+			}
+			return xml.Unmarshal([]byte(`<v><n>1</`+plantedXMLName+`></v>`), &value)
 		},
 		"loose.String.UnmarshalJSON": func() error {
 			var value loose.String
@@ -147,6 +163,7 @@ func TestErrors_NameNoValue(t *testing.T) {
 			require.Error(t, err)
 			require.NotContains(t, errorText(err), strings.ToLower(plantedSecret))
 			require.NotContains(t, errorText(err), plantedNumber)
+			require.NotContains(t, errorText(err), strings.ToLower(plantedXMLName))
 		})
 	}
 }

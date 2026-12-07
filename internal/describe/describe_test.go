@@ -2,6 +2,7 @@ package describe
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"io"
 	"math"
@@ -15,6 +16,9 @@ import (
 
 // secret is planted in every input, and must appear in no description.
 const secret = "PLANTED~SECRET~9f3a"
+
+// xmlSecret is planted where XML reads a name, which cannot hold the "~" in secret.
+const xmlSecret = "PlantedSecret9f3a"
 
 // secretNumber is a number that fits no small integer, which encoding/json quotes.
 const secretNumber = "4111111111111111"
@@ -118,4 +122,32 @@ func TestRegexp(t *testing.T) {
 
 	require.Equal(t, "invalid regular expression", Regexp(errors.New(secret)))
 	require.Empty(t, Regexp(nil))
+}
+
+// TestXML proves that an XML error is described by its line alone, where the parser's own
+// message quotes the entity and element names it read.
+func TestXML(t *testing.T) {
+
+	for _, document := range []string{
+		"<n>&" + xmlSecret + ";</n>",
+		"<n>1</" + xmlSecret + ">",
+		"\n\n<n>&" + xmlSecret + ";</n>",
+	} {
+		var text string
+		err := xml.Unmarshal([]byte(document), &text)
+		require.Error(t, err, document)
+		require.Contains(t, err.Error(), xmlSecret, "the parser must quote the input for this case to mean anything")
+		requireClean(t, XML(err))
+		require.NotContains(t, XML(err), xmlSecret)
+		require.True(t, strings.HasPrefix(XML(err), "XML syntax error on line "), XML(err))
+	}
+
+	// The line number is kept
+	var text string
+	require.Equal(t, "XML syntax error on line 3", XML(xml.Unmarshal([]byte("\n\n<n>&"+xmlSecret+";</n>"), &text)))
+
+	require.Equal(t, "XML ended before the element was complete", XML(io.ErrUnexpectedEOF))
+	require.Equal(t, "XML ended before the element was complete", XML(io.EOF))
+	require.Equal(t, "XML could not be read: *errors.errorString", XML(errors.New(secret)))
+	require.Empty(t, XML(nil))
 }

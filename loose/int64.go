@@ -75,8 +75,9 @@ func (i *Int64) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error
 
 	// Read the element's character data as a raw string.
 	var text string
+	// The parser's error quotes the names it read, so only a description is passed along
 	if err := decoder.DecodeElement(&text, &start); err != nil {
-		return derp.Wrap(err, location, "Invalid XML element")
+		return derp.Internal(location, "Invalid XML element", describe.XML(err))
 	}
 
 	// Trim chardata whitespace (pretty-printed XML pads values), then convert
