@@ -179,3 +179,50 @@ func TestLimit5_Closed(t *testing.T) {
 	require.True(t, Closed(done))
 	require.True(t, Closed(in))
 }
+
+// TestLimit_NilDone proves that Limit works without a "done" channel, where it used to end the
+// program by closing a nil channel in its goroutine.
+func TestLimit_NilDone(t *testing.T) {
+
+	in := Limit(2, testChannel(), nil)
+
+	require.Equal(t, "Hello", <-in)
+	require.Equal(t, "There", <-in)
+
+	_, isOpen := <-in
+	require.False(t, isOpen)
+}
+
+// TestLimit_SharedDone proves that several Limits can share one "done" channel, which each of
+// them tries to close.
+func TestLimit_SharedDone(t *testing.T) {
+
+	done := make(Done)
+	first := Limit(1, testChannel(), done)
+	second := Limit(1, testChannel(), done)
+
+	require.Equal(t, "Hello", <-first)
+	require.Equal(t, "Hello", <-second)
+
+	// Both results close, which happens only after each goroutine has tried to close "done"
+	_, isOpen := <-first
+	require.False(t, isOpen)
+
+	_, isOpen = <-second
+	require.False(t, isOpen)
+
+	require.True(t, Closed(done))
+}
+
+// TestLimit_DoneAlreadyClosed proves that Limit accepts a "done" channel that the caller closed.
+func TestLimit_DoneAlreadyClosed(t *testing.T) {
+
+	done := make(Done)
+	close(done)
+
+	in := Limit(1, testChannel(), done)
+	require.Equal(t, "Hello", <-in)
+
+	_, isOpen := <-in
+	require.False(t, isOpen)
+}
