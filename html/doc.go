@@ -8,7 +8,8 @@
 // and IsHTML reports whether a string appears to contain markup at all.
 //
 // Minimal is the trust boundary. It is the only function here that sanitizes:
-// a bluemonday policy plus an explicit element allow-list, and the one thing to
+// a bluemonday policy built from its own allow-list of elements, attributes, and
+// address schemes, with no id, class, or style attributes, and the one thing to
 // run untrusted markup through before rendering it. Everything else in this
 // package cleans or escapes without making any safety promise about tags that
 // were already present.
