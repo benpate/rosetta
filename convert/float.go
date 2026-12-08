@@ -70,6 +70,11 @@ func FloatOk(value any, defaultValue float64) (float64, bool) {
 		// Above 2^53 a float64 skips some integers, and a rounded one is lossy.
 		return float64(v), int64IsExactFloat64(v)
 
+	case uint, uint8, uint16, uint32, uint64, uintptr:
+		// Above 2^53 a float64 skips some integers, and a rounded one is lossy.
+		unsigned := reflect.ValueOf(v).Uint()
+		return float64(unsigned), uint64IsExactFloat64(unsigned)
+
 	case float32:
 		return float64(v), true
 
@@ -145,6 +150,19 @@ func int64IsExactFloat64(value int64) bool {
 	}
 
 	return int64(asFloat) == value
+}
+
+// uint64IsExactFloat64 reports whether a uint64 can be represented exactly as a float64.
+func uint64IsExactFloat64(value uint64) bool {
+
+	asFloat := float64(value)
+
+	// RULE: 2^64 is one past the largest uint64, so converting it back is undefined.
+	if asFloat >= 0x1p64 {
+		return false
+	}
+
+	return uint64(asFloat) == value
 }
 
 // stringIsExactFloat64 reports whether the float64 parsed from a string holds the same value.

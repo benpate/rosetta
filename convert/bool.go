@@ -63,6 +63,9 @@ func BoolOk(value any, defaultValue bool) (bool, bool) {
 	case int64:
 		return boolFromNumber(v)
 
+	case uint, uint8, uint16, uint32, uint64, uintptr:
+		return boolFromNumber(reflect.ValueOf(v).Uint())
+
 	case float32:
 		return boolFromNumber(v)
 
@@ -126,7 +129,7 @@ func BoolOk(value any, defaultValue bool) (bool, bool) {
 // boolFromNumber reports a numeric-to-bool conversion. A numeric value of exactly
 // 0 or 1 maps losslessly (ok=true); any other value is lossy (ok=false) and yields
 // FALSE, since it cannot round-trip back to the original number.
-func boolFromNumber[T int | int8 | int16 | int32 | int64 | float32 | float64](value T) (bool, bool) {
+func boolFromNumber[T int | int8 | int16 | int32 | int64 | uint64 | float32 | float64](value T) (bool, bool) {
 
 	result := (value == 1)
 	lossless := (value == 0 || value == 1)

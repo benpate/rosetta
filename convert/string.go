@@ -74,6 +74,9 @@ func StringOk(value any, defaultValue string) (string, bool) {
 	case int64:
 		return strconv.FormatInt(v, 10), true
 
+	case uint, uint8, uint16, uint32, uint64, uintptr:
+		return strconv.FormatUint(reflect.ValueOf(v).Uint(), 10), true
+
 	case float32:
 		return floatToString(float64(v), 32)
 

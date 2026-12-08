@@ -91,6 +91,15 @@ func Int32Ok(value any, defaultValue int32) (int32, bool) {
 
 		return int32(v), true
 
+	case uint, uint8, uint16, uint32, uint64, uintptr:
+		unsigned := reflect.ValueOf(v).Uint()
+
+		if unsigned > math.MaxInt32 {
+			return math.MaxInt32, false
+		}
+
+		return int32(unsigned), true
+
 	case float32:
 		// RULE: NaN is not a number, so it has no integer value. It takes the default.
 		if math.IsNaN(float64(v)) {

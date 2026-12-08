@@ -93,6 +93,15 @@ func IntOk(value any, defaultValue int) (int, bool) {
 
 		return int(v), true
 
+	case uint, uint8, uint16, uint32, uint64, uintptr:
+		unsigned := reflect.ValueOf(v).Uint()
+
+		if unsigned > math.MaxInt {
+			return math.MaxInt, false
+		}
+
+		return int(unsigned), true
+
 	case float32:
 		// RULE: NaN is not a number, so it has no integer value. It takes the default.
 		if math.IsNaN(float64(v)) {
