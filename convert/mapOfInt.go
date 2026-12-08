@@ -14,7 +14,7 @@ func MapOfInt(value any) map[string]int {
 }
 
 // MapOfIntOk attempts to convert the generic value into a map[string]int
-// The boolean result value returns TRUE if successful.  FALSE otherwise
+// The boolean is TRUE only when every key and value converted without loss.
 func MapOfIntOk(value any) (map[string]int, bool) {
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert

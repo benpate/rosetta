@@ -6,8 +6,9 @@
 // be converted. The Default form substitutes a caller-supplied fallback
 // instead. The Ok form returns that same value alongside a boolean reporting
 // whether the conversion was lossless, so a rounded value or a fallback to
-// the default reads FALSE. TimeOk, SliceOfAnyOk, SliceOfMapOk, and most map
-// converters report plain success instead; MapOfIntOk and MapOfInt32Ok go by input type.
+// the default reads FALSE. MapOfIntOk and MapOfInt32Ok follow that rule for
+// every key and value, while TimeOk, SliceOfAnyOk, SliceOfMapOk, and the other
+// map converters report plain success instead.
 //
 // Conversions reach through pointers, interfaces, and the small accessor
 // interfaces shared with the compare package, so a type that can describe

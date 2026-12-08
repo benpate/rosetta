@@ -14,7 +14,7 @@ func MapOfInt32(value any) map[string]int32 {
 }
 
 // MapOfInt32Ok attempts to convert the generic value into a map[string]int32
-// The boolean result value returns TRUE if successful.  FALSE otherwise
+// The boolean is TRUE only when every key and value converted without loss.
 func MapOfInt32Ok(value any) (map[string]int32, bool) {
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
