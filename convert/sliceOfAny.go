@@ -44,21 +44,6 @@ func SliceOfAnyOk(value any) ([]any, bool) {
 	case reflect.Value:
 		return SliceOfAnyOk(Interface(typed))
 
-	case Floater:
-		return []any{typed.Float()}, true
-
-	case Hexer:
-		return []any{typed.Hex()}, true
-
-	case Inter:
-		return []any{typed.Int()}, true
-
-	case Int64er:
-		return []any{typed.Int64()}, true
-
-	case Stringer:
-		return []any{typed.String()}, true
-
 	case []any:
 		return typed, true
 
@@ -94,6 +79,29 @@ func SliceOfAnyOk(value any) ([]any, bool) {
 
 	case SliceOfStringer:
 		return makeSliceOfAnyOk(typed.SliceOfString())
+	}
+
+	// RULE: A list is read item by item below, so a slice type with a String method is never one item
+	if !IsSlice(value) {
+
+		// Known scalar interfaces
+		switch typed := value.(type) {
+
+		case Floater:
+			return []any{typed.Float()}, true
+
+		case Hexer:
+			return []any{typed.Hex()}, true
+
+		case Inter:
+			return []any{typed.Int()}, true
+
+		case Int64er:
+			return []any{typed.Int64()}, true
+
+		case Stringer:
+			return []any{typed.String()}, true
+		}
 	}
 
 	// Use reflection to see if this is even aa array/slice

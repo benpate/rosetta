@@ -47,22 +47,6 @@ func SliceOfIntOk(value any) ([]int, bool) {
 	case reflect.Value:
 		return SliceOfIntOk(Interface(typed))
 
-	case Floater:
-		item, ok := IntOk(typed.Float(), 0)
-		return []int{item}, ok
-
-	case Inter:
-		item, ok := IntOk(typed.Int(), 0)
-		return []int{item}, ok
-
-	case Int64er:
-		item, ok := IntOk(typed.Int64(), 0)
-		return []int{item}, ok
-
-	case Stringer:
-		item, ok := IntOk(typed.String(), 0)
-		return []int{item}, ok
-
 	case []any:
 		return makeSliceOfIntOk(typed)
 
@@ -89,6 +73,30 @@ func SliceOfIntOk(value any) ([]int, bool) {
 
 	case []Stringer:
 		return makeSliceOfIntOk(typed)
+	}
+
+	// RULE: A list is read item by item below, so a slice type with a String method is never one item
+	if !IsSlice(value) {
+
+		// Known scalar interfaces
+		switch typed := value.(type) {
+
+		case Floater:
+			item, ok := IntOk(typed.Float(), 0)
+			return []int{item}, ok
+
+		case Inter:
+			item, ok := IntOk(typed.Int(), 0)
+			return []int{item}, ok
+
+		case Int64er:
+			item, ok := IntOk(typed.Int64(), 0)
+			return []int{item}, ok
+
+		case Stringer:
+			item, ok := IntOk(typed.String(), 0)
+			return []int{item}, ok
+		}
 	}
 
 	// Use reflection to see if this is even an array/slice
