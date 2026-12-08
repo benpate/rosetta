@@ -91,7 +91,7 @@ func TestStringSetter_Required(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestStringGetter_ValidateOnly tests setting a required string value, then validating it
+// TestStringGetter_ValidateOnly proves that a required string already in place passes Validate without a Set
 func TestStringGetter_ValidateOnly(t *testing.T) {
 
 	schema := New(Object{
@@ -100,15 +100,9 @@ func TestStringGetter_ValidateOnly(t *testing.T) {
 		},
 	})
 
-	var getter testStringGetter
+	getter := testStringGetter{value: "hello"}
 
-	err := schema.Set(&getter, "value", "hello")
-	require.NoError(t, err)
-	require.Equal(t, "hello", getter.value)
-
-	err = Validate(schema, &getter)
-	require.NoError(t, err)
-	// require.NoError(t, err)
+	require.NoError(t, Validate(schema, &getter))
 }
 
 func TestStringValidator(t *testing.T) {

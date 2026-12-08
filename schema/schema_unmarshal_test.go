@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestUnmarshal2(t *testing.T) {
+// TestSchema_UnmarshalJSON_TemplateDocument proves that a Schema inside a larger document reads
+// its element, skips a property it cannot parse, and ignores the list form of "required".
+func TestSchema_UnmarshalJSON_TemplateDocument(t *testing.T) {
 
 	var template struct {
 		TemplateID  string `json:"templateId"  bson:"templateId"`  // Internal name/token other objects (like streams) will use to reference this Template.
@@ -79,5 +81,24 @@ func TestUnmarshal2(t *testing.T) {
 
 	`)
 
-	require.Nil(t, json.Unmarshal(data, &template))
+	require.NoError(t, json.Unmarshal(data, &template))
+	require.Equal(t, "Article Template", template.Label)
+
+	// A list of names under "required" is not part of this dialect, so every property stays
+	// optional.  "friends" names its items with "$ref", which this package does not resolve,
+	// so that property is skipped rather than failing the document.
+	expected := Object{
+		Properties: ElementMap{
+			"class": String{},
+			"title": String{},
+			"body":  String{},
+			"persons": Array{Items: Object{Properties: ElementMap{
+				"name":  String{},
+				"email": String{},
+			}}},
+		},
+	}
+
+	require.Equal(t, expected, template.Schema.Element)
+	require.NotContains(t, template.Schema.Element.(Object).Properties, "friends")
 }

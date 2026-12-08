@@ -130,8 +130,8 @@ func TestRoundTrip_Array(t *testing.T) {
 	require.Equal(t, original, roundTrip(t, original))
 }
 
-// TestRoundTrip_Object confirms that every Object field (including nested
-// properties, wildcard, and required-if) survives a round trip.
+// TestRoundTrip_Object confirms that every Object field, its own Required included, survives a
+// round trip along with its nested properties, wildcard, and required-if.
 func TestRoundTrip_Object(t *testing.T) {
 
 	original := Object{
@@ -140,7 +140,7 @@ func TestRoundTrip_Object(t *testing.T) {
 			"age":  Integer{Minimum: null.NewInt64(0), BitSize: 32},
 		},
 		Wildcard:   String{MaxLength: 100},
-		Required:   false,
+		Required:   true,
 		RequiredIf: "other == true",
 	}
 

@@ -1,8 +1,10 @@
 package schema
 
 import (
+	"net/http"
 	"testing"
 
+	"github.com/benpate/derp"
 	"github.com/benpate/exp"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/stretchr/testify/require"
@@ -53,6 +55,8 @@ func TestSchemaMatchError(t *testing.T) {
 	require.False(t, match)
 }
 
+// TestSchemaValidateRequiredIf proves that a required-if field is refused only while its condition
+// holds, and that the error names the condition
 func TestSchemaValidateRequiredIf(t *testing.T) {
 
 	spew.Config.DisableMethods = true
@@ -60,14 +64,17 @@ func TestSchemaValidateRequiredIf(t *testing.T) {
 	value := newTestStructA()
 	schema := New(testStructA_Schema())
 
-	{
-		err := Validate(schema, &value)
-		require.NoError(t, err)
-	}
+	// The condition "name is Aethelflad" is false, so the empty optional field passes
+	require.NoError(t, Validate(schema, &value))
 
-	{
-		value.Name = "Aethelflad"
-		err := Validate(schema, &value)
-		require.Error(t, err)
-	}
+	// The condition is true and the field is empty
+	value.Name = "Aethelflad"
+	err := Validate(schema, &value)
+	require.Error(t, err)
+	require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
+	require.Equal(t, "Field: optional is required based on condition: name is Aethelflad", derp.RootMessage(err))
+
+	// The condition is true and the field is present
+	value.Optional = "present"
+	require.NoError(t, Validate(schema, &value))
 }

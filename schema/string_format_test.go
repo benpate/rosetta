@@ -23,23 +23,21 @@ func TestStringUnmarshalSimple1(t *testing.T) {
 	assert.Equal(t, str.MaxLength, 100)
 }
 
+// TestStringUnmarshalComplete1 proves that each field a JSON definition carries is read into the String
 func TestStringUnmarshalComplete1(t *testing.T) {
 
 	value := []byte(`{"type":"string", "format":"date", "pattern":"abc123", "minLength":10, "maxLength":100, "required":true}`)
 
 	st, err := UnmarshalJSON(value)
-
-	assert.Nil(t, err)
-
-	if err != nil {
-		return
-	}
+	require.NoError(t, err)
+	require.IsType(t, String{}, st)
 
 	str := st.(String)
-	assert.Equal(t, str.MinLength, 10)
-	assert.Equal(t, str.MaxLength, 100)
-	assert.Equal(t, str.Required, true)
-	assert.Equal(t, str.Format, "date")
+	require.Equal(t, 10, str.MinLength)
+	require.Equal(t, 100, str.MaxLength)
+	require.True(t, str.Required)
+	require.Equal(t, "date", str.Format)
+	require.Equal(t, "abc123", str.Pattern)
 }
 
 func TestStringFormatURL(t *testing.T) {

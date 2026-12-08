@@ -148,7 +148,16 @@ func TestValidate_Number(t *testing.T) {
 	require.Equal(t, 10.0, value)
 }
 
+// TestValidate_Number_CoercesInput proves that a numeric string is read as its number, and is not a rewrite
 func TestValidate_Number_CoercesInput(t *testing.T) {
+	value, changed, err := validate(Number{}, "2.5")
+	require.NoError(t, err)
+	require.Empty(t, changed)
+	require.Equal(t, 2.5, value)
+}
+
+// TestValidate_Number_NotANumber proves that a value no number can be read from is refused
+func TestValidate_Number_NotANumber(t *testing.T) {
 	_, _, err := validate(Number{}, "not-a-float")
 	require.Error(t, err)
 }

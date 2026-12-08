@@ -6,8 +6,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestUnmarshalMap_AllTypes proves that every type name unmarshals to an element of its own type
 func TestUnmarshalMap_AllTypes(t *testing.T) {
-	cases := map[string]any{
+	cases := map[string]Element{
 		"any":     Any{},
 		"array":   Array{},
 		"boolean": Boolean{},
@@ -17,7 +18,7 @@ func TestUnmarshalMap_AllTypes(t *testing.T) {
 		"string":  String{},
 	}
 
-	for typeName := range cases {
+	for typeName, expected := range cases {
 		data := map[string]any{"type": typeName}
 
 		// "array" requires an "items" definition to unmarshal successfully
@@ -27,7 +28,7 @@ func TestUnmarshalMap_AllTypes(t *testing.T) {
 
 		element, err := UnmarshalMap(data)
 		require.NoError(t, err, typeName)
-		require.NotNil(t, element, typeName)
+		require.IsType(t, expected, element, typeName)
 	}
 }
 

@@ -295,10 +295,11 @@ func (m keysAliasMap) Keys() []string {
 // reorder or overwrite the slice that Keys returns
 func TestValidateObject_Wildcard_KeysNotModified(t *testing.T) {
 
-	value := keysAliasMap{String: mapof.String{"a": "1", "b": "2"}, keys: []string{"a", "b"}}
+	// The keys are out of order, so a sort in place would show
+	value := keysAliasMap{String: mapof.String{"a": "1", "b": "2", "c": "3"}, keys: []string{"c", "b", "a"}}
 	s := New(Object{Properties: ElementMap{"a": String{}}, Wildcard: String{}})
 
 	err := s.Validate(&value)
-	require.Nil(t, err)
-	require.Equal(t, []string{"a", "b"}, value.keys)
+	require.NoError(t, err)
+	require.Equal(t, []string{"c", "b", "a"}, value.keys)
 }
