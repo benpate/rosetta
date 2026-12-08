@@ -182,6 +182,7 @@ func addHTMLFuncs(target map[string]any) {
 	// still applies its own contextual escaping on top.
 	target["safeURL"] = safeURL
 
+	// summary returns a short excerpt with no tags, already escaped, so a template may cast it with html
 	target["summary"] = html.Summary
 
 	target["stripProtocol"] = func(value string) string {

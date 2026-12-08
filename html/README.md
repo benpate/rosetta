@@ -1,6 +1,6 @@
 # html
 
-Utilities for manipulating HTML content: `FromText` (plain text → lightly-formatted, escaped HTML), `ToText`/`ToSearchText` (strip markup back to text), `Minimal` (sanitize to a small allow-list of tags), `Summary` (a short plain-text excerpt), `RemoveTags`/`RemoveAnchors`/`RemoveSpecialCharacters`, `CollapseWhitespace`, and `IsHTML`. Part of [rosetta](../README.md).
+Utilities for manipulating HTML content: `FromText` (plain text → lightly-formatted, escaped HTML), `ToText`/`ToSearchText` (strip markup back to text), `Minimal` (sanitize to a small allow-list of tags), `Summary` (a short excerpt with no tags, escaped for HTML), `RemoveTags`/`RemoveAnchors`/`RemoveSpecialCharacters`, `CollapseWhitespace`, and `IsHTML`. Part of [rosetta](../README.md).
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/benpate/rosetta/html.svg)](https://pkg.go.dev/github.com/benpate/rosetta/html)
 
@@ -8,7 +8,12 @@ Utilities for manipulating HTML content: `FromText` (plain text → lightly-form
 
 - **`FromText` escapes `&` FIRST, before the other entity replacements.** Order is important: escaping `<`/`>`/`"`/`'` introduces `&…;` entities, so if `&` were escaped after them it would double-escape those entities into `&amp;lt;`. Don't reorder the `ReplaceAll` chain in `fromText.go`.
 - **`Minimal` is the only sanitizer, and it is the trust boundary for untrusted markup.** It is built from `bluemonday.NewPolicy()` with the allow-list below, not from bluemonday's `UGCPolicy`, because UGC keeps `id` on every element and bluemonday cannot remove an attribute once a policy allows it. Widen the list with care, and treat anything *not* passed through `Minimal` as unsanitized. `FromText` only escapes; it does not sanitize existing tags.
-- **`Summary` truncates by RUNE, not byte (200 runes + ellipsis).** It strips tags and collapses whitespace first, then cuts on a rune boundary, so the cut never lands mid-multibyte-character. The rune-boundary behavior is fuzz-tested — keep `FuzzSummary` green when changing the truncation.
+- **`Summary` returns HTML, not plain text: an excerpt with no tags, whose `&`, `<`, and `>` are escaped.** Its callers render it as HTML. Emissary's inbox casts the `summary` template helper with `html`, and atlas publishes it as an ActivityPub `summary`, so decoding it to plain text would turn `&lt;script&gt;` into a live tag. The order of its steps matters:
+  - It drops the content of `script` and `style` elements, and puts a space where a block tag such as `p`, `br`, or `li` was. Inline tags get no space, because one would split Mastodon's mentions and shortened links.
+  - It decodes entities only after the tags are gone, so `&lt;b&gt;` stays text.
+  - It cuts the decoded text at 200 runes plus `...` and escapes last, so the limit counts what a reader sees, and the cut never splits an entity or a multi-byte character.
+
+  `TestSummary_*` pins each step, and `FuzzSummary` checks the length and that the result is escaped exactly once.
 - **The text-stripping functions are fuzzed against malformed input** (`FuzzFromText`, `FuzzRemoveTags`, `FuzzCollapseWhitespace`, `FuzzHTMLDecoders`). When changing any parsing/stripping path, run the fuzzers — they guard against panics and decode mismatches on garbage HTML.
 
 ## What `Minimal` keeps

@@ -1,6 +1,7 @@
 package html
 
 import (
+	stdhtml "html"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -64,22 +65,31 @@ func FuzzRemoveTags(f *testing.F) {
 	})
 }
 
-// FuzzSummary asserts Summary's length bound and tag-free, valid-UTF-8 output.
+// FuzzSummary asserts Summary's length bound, its tag-free output escaped exactly once, and valid UTF-8.
 func FuzzSummary(f *testing.F) {
 	addHTMLSeeds(f)
+	f.Add("<p>Tom &amp; Jerry</p><p>&lt;script&gt;</p>")
+	f.Add("&amp;lt; &notit; &#0; &#x110000; &zzz;")
+	f.Add("a<script>x</script>b<style>y")
 
 	f.Fuzz(func(t *testing.T, html string) {
 
 		result := Summary(html)
+		decoded := stdhtml.UnescapeString(result)
 
-		// Summary truncates to 200 runes plus an optional "..." ellipsis.
-		if runes := utf8.RuneCountInString(result); runes > 203 {
-			t.Fatalf("Summary(%q) returned %d runes, want <= 203", html, runes)
+		// Summary truncates its decoded text to 200 runes plus an optional "..." ellipsis.
+		if runes := utf8.RuneCountInString(decoded); runes > 203 {
+			t.Fatalf("Summary(%q) = %q decodes to %d runes, want <= 203", html, result, runes)
 		}
 
-		// Summary strips tags, so no angle brackets may survive.
+		// Summary strips tags and escapes what is left, so no angle brackets may survive.
 		if strings.ContainsAny(result, "<>") {
 			t.Fatalf("Summary(%q) = %q still contains an angle bracket", html, result)
+		}
+
+		// Every "&" in the result begins an escape that Summary wrote, so escaping the decoded text gives it back
+		if summaryEscaper.Replace(decoded) != result {
+			t.Fatalf("Summary(%q) = %q is not escaped exactly once", html, result)
 		}
 
 		// Rune-slicing at 200 must never split a multi-byte character of otherwise-valid input.
