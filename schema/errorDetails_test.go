@@ -33,7 +33,7 @@ func TestErrorDetails_NameTypesNotValues(t *testing.T) {
 
 	t.Run("Validate", func(t *testing.T) {
 		object := newObject()
-		_, err := schema.Validate(&object)
+		err := schema.Validate(&object)
 		require.Equal(t, "schema.Schema.Validate", derp.Location(err))
 		requireNoSecretInDetails(t, err)
 	})

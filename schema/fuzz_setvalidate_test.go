@@ -100,11 +100,10 @@ func assertStoredValueIsValid(t *testing.T, schema Schema, object *constrainedOb
 		t.Fatalf("GetElement(%q) failed", path)
 	}
 
-	// The value Set stored must validate with no error and no further rewriting.
-	if _, changed, err := Validate(New(element), stored); err != nil {
+	// RULE: The value Set stored must validate with no error. Validate reports a rewrite as an
+	// error, so no error also means no further rewriting.
+	if err := Validate(New(element), stored); err != nil {
 		t.Fatalf("Set(%q) stored %#v, but Validate rejected it: %v", path, stored, err)
-	} else if changed {
-		t.Fatalf("Set(%q) stored %#v, but Validate still reports it as needing changes", path, stored)
 	}
 }
 

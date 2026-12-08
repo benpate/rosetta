@@ -24,7 +24,7 @@ func TestValidateObject_TypedNil(t *testing.T) {
 			var value *mapof.Any
 
 			require.NotPanics(t, func() {
-				_, err := s.Validate(value)
+				err := s.Validate(value)
 				require.NoError(t, err)
 
 				rewrites, err := s.Normalize(value)
@@ -40,7 +40,7 @@ func TestValidateObject_TypedNil(t *testing.T) {
 			var value *mapof.Any
 
 			require.NotPanics(t, func() {
-				_, err := s.Validate(value)
+				err := s.Validate(value)
 				require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
 
 				_, err = s.Normalize(value)
@@ -54,7 +54,7 @@ func TestValidateObject_TypedNil(t *testing.T) {
 			value := mapof.Any{"child": child}
 
 			require.NotPanics(t, func() {
-				_, err := s.Validate(&value)
+				err := s.Validate(&value)
 				require.NoError(t, err)
 			})
 		})

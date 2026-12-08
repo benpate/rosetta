@@ -62,18 +62,18 @@ func TestInt64Pointer(t *testing.T) {
 	// Validate correct value
 	require.NoError(t, schema.Set(&getter, "value", 123456))
 	require.Equal(t, int64(123456), getter.value)
-	_, _, err := Validate(schema, &getter)
+	err := Validate(schema, &getter)
 	require.NoError(t, err)
 
 	// Value below the minimum is clamped to the minimum (does not fail)
 	require.NoError(t, schema.Set(&getter, "value", int64(1)))
 	require.Equal(t, int64(100), getter.value)
-	_, _, err = Validate(schema, &getter)
+	err = Validate(schema, &getter)
 	require.NoError(t, err)
 
 	// Value above the maximum is clamped to the maximum (does not fail)
 	require.NoError(t, schema.Set(&getter, "value", int64(1000000000)))
 	require.Equal(t, int64(1000000), getter.value)
-	_, _, err = Validate(schema, &getter)
+	err = Validate(schema, &getter)
 	require.NoError(t, err)
 }

@@ -44,7 +44,7 @@ func TestErrors_RewriteNamesThePathOnly(t *testing.T) {
 
 	value := mapof.Any{"field": plantedSecret + " with <b>markup</b>"}
 
-	_, err := s.Validate(&value)
+	err := s.Validate(&value)
 	requireNoSecret(t, err)
 	require.Contains(t, errorText(err), "field")
 }

@@ -21,7 +21,7 @@ func (unknownElement) Inherit(Element)                                 {}
 func (unknownElement) AllProperties() ElementMap                       { return ElementMap{} }
 
 func TestValidate_NilSchema(t *testing.T) {
-	_, _, err := Validate(Schema{}, "value")
+	err := Validate(Schema{}, "value")
 	require.Error(t, err)
 }
 
@@ -201,7 +201,7 @@ func TestValidate_Array_NotArrayGetterSetter(t *testing.T) {
 func TestValidate_Array_LengthRules(t *testing.T) {
 	schema := New(Array{Items: String{}, MinLength: 5})
 
-	_, _, err := Validate(schema, &testArrayA{"one"})
+	err := Validate(schema, &testArrayA{"one"})
 	require.Error(t, err)
 }
 

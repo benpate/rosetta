@@ -7,15 +7,15 @@ import (
 	"github.com/benpate/rosetta/convert"
 )
 
-// Validate checks a value against the schema, returning an error when it does not conform
-// as given, including when a value had to be rewritten to conform.
-func Validate(schema Schema, value any) (any, bool, error) {
+// Validate checks a value against a schema, and returns an error when it does not conform as given.
+// A value that a format or a limit would rewrite is not valid as given; Normalize rewrites it instead.
+func Validate(schema Schema, value any) error {
 
 	const location = "schema.Schema.Validate"
 
 	// RULE: Schema element cannot be nil
 	if isNil(schema.Element) {
-		return value, false, derp.Internal(location, "Schema must not be nil")
+		return derp.Internal(location, "Schema must not be nil")
 	}
 
 	// Validate the value using the schema's element
@@ -24,28 +24,22 @@ func Validate(schema Schema, value any) (any, bool, error) {
 
 	// On error, name the ORIGINAL value's type: validate() can return nil, or a wrapped copy.
 	if err != nil {
-		return result, false, derp.Wrap(
-			err, location, "Value is not valid for this schema", typeName(value),
-		)
+		return derp.Wrap(err, location, "Value is not valid for this schema", typeName(value))
 	}
-
-	value = restore(result)
 
 	// RULE: A value that had to be rewritten (clamped or formatted) is not valid as-given, because
 	// Validate() answers whether the value already conforms.  The error details name each
 	// rewritten path, and never its value.
 	if len(rewrites) > 0 {
-		return value, false, derp.Validation("Value is not valid for this schema", rewrites.details())
+		return derp.Validation("Value is not valid for this schema", rewrites.details())
 	}
 
 	// Handle special cases for "required-if" fields
-	if err := schema.ValidateRequiredIf(value); err != nil {
-		return value, false, derp.Wrap(
-			err, location, "Validating `required-if` fields", typeName(value),
-		)
+	if err := schema.ValidateRequiredIf(restore(result)); err != nil {
+		return derp.Wrap(err, location, "Validating `required-if` fields", typeName(value))
 	}
 
-	return value, false, nil
+	return nil
 }
 
 // addressableRoot prepares the top-level value for validation: a map held by value is validated

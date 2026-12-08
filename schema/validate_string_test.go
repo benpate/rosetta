@@ -40,8 +40,7 @@ func TestStringGetter_Empty(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "", value)
 
-	_, changed, err := Validate(schema, &getter) // Invalid because field is required
-	require.False(t, changed)
+	err = Validate(schema, &getter) // Invalid because field is required
 	require.Error(t, err)
 }
 
@@ -88,7 +87,7 @@ func TestStringSetter_Required(t *testing.T) {
 	require.Equal(t, "hello", value)
 	require.NoError(t, err)
 
-	_, _, err = Validate(schema, &getter)
+	err = Validate(schema, &getter)
 	require.NoError(t, err)
 }
 
@@ -107,7 +106,7 @@ func TestStringGetter_ValidateOnly(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "hello", getter.value)
 
-	_, _, err = Validate(schema, &getter)
+	err = Validate(schema, &getter)
 	require.NoError(t, err)
 	// require.NoError(t, err)
 }
@@ -125,7 +124,7 @@ func TestStringValidator(t *testing.T) {
 	// Test Min-Length
 	require.Error(t, schema.Set(&getter, "value", "too-short"))
 
-	_, _, err := Validate(schema, &getter)
+	err := Validate(schema, &getter)
 	require.Error(t, err)
 
 	// Test Max-Length
@@ -139,7 +138,7 @@ func TestStringValidator(t *testing.T) {
 	require.NoError(t, schema.Set(&getter, "value", "this-is-just-right"))
 	require.Equal(t, "this-is-just-right", getter.value)
 
-	_, _, err = Validate(schema, &getter)
+	err = Validate(schema, &getter)
 	require.NoError(t, err)
 
 }

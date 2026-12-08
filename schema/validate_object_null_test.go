@@ -24,7 +24,7 @@ func TestValidateObject_Null(t *testing.T) {
 		optional := build(false)
 
 		value := mapof.Any{"content": nil}
-		_, err := optional.Validate(&value)
+		err := optional.Validate(&value)
 		require.NoError(t, err)
 
 		rewrites, err := optional.Normalize(&value)
@@ -41,7 +41,7 @@ func TestValidateObject_Null(t *testing.T) {
 		required := build(true)
 
 		value := mapof.Any{"content": nil}
-		_, err := required.Validate(&value)
+		err := required.Validate(&value)
 		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
 
 		_, err = required.Normalize(&value)

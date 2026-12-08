@@ -47,17 +47,16 @@ func TestArray_Validation(t *testing.T) {
 
 	{
 		v := testArrayA{"one", "two", "three", "valid"}
-		value, changed, err := Validate(schema, &v)
+		err := Validate(schema, &v)
 		require.NoError(t, err)
-		require.False(t, changed)
-		require.Equal(t, &testArrayA{"one", "two", "three", "valid"}, value)
+		require.Equal(t, testArrayA{"one", "two", "three", "valid"}, v)
 	}
 
 	{
 		// An item that exceeds MaxLength would require rewriting, so Validate rejects
 		// it, even though it also truncates the item in place through the pointer.
 		v := testArrayA{"one", "two", "three", "invalid because its way too long"}
-		_, _, err := Validate(schema, &v)
+		err := Validate(schema, &v)
 		require.Error(t, err)
 	}
 }
@@ -68,10 +67,10 @@ func TestArray_Validation_Success(t *testing.T) {
 		Items: String{MaxLength: 10},
 	})
 
-	newValue, changed, err := Validate(schema, &testArrayA{"one", "two", "three", "valid"})
+	v := testArrayA{"one", "two", "three", "valid"}
+	err := Validate(schema, &v)
 	require.NoError(t, err)
-	require.False(t, changed)
-	require.Equal(t, &testArrayA{"one", "two", "three", "valid"}, newValue)
+	require.Equal(t, testArrayA{"one", "two", "three", "valid"}, v)
 }
 
 func TestArray_Validation_Fail1(t *testing.T) {
@@ -82,6 +81,6 @@ func TestArray_Validation_Fail1(t *testing.T) {
 
 	// This should fail because a testArrayA held by value is not an ArrayGetterSetter (SetIndex
 	// has a pointer receiver)
-	_, _, err := Validate(schema, testArrayA{"one", "two", "three", "valid"})
+	err := Validate(schema, testArrayA{"one", "two", "three", "valid"})
 	require.Error(t, err)
 }

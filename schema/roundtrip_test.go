@@ -48,10 +48,10 @@ func TestRoundTrip_StringPatternFromJSON(t *testing.T) {
 	err := json.Unmarshal([]byte(`{"type":"object","properties":{"key":{"type":"string","format":"unsafe-any","pattern":"^pk_[a-z]+$"}}}`), &s)
 	require.NoError(t, err)
 
-	_, err = s.Validate(&mapof.Any{"key": "pk_live"})
+	err = s.Validate(&mapof.Any{"key": "pk_live"})
 	require.NoError(t, err)
 
-	_, err = s.Validate(&mapof.Any{"key": "sk_SECRET-VALUE"})
+	err = s.Validate(&mapof.Any{"key": "sk_SECRET-VALUE"})
 	require.Error(t, err)
 
 	encoded, encodeErr := json.Marshal(err)

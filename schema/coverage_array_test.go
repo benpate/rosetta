@@ -10,7 +10,7 @@ func TestArray_Validate_Required(t *testing.T) {
 	// A required array must contain at least one item
 	schema := New(Array{Items: String{}, Required: true})
 
-	_, _, err := Validate(schema, &testArrayA{})
+	err := Validate(schema, &testArrayA{})
 	require.Error(t, err)
 }
 
@@ -18,7 +18,7 @@ func TestArray_Validate_MaxLength(t *testing.T) {
 	// An array longer than MaxLength is rejected
 	schema := New(Array{Items: String{}, MaxLength: 1})
 
-	_, _, err := Validate(schema, &testArrayA{"one", "two"})
+	err := Validate(schema, &testArrayA{"one", "two"})
 	require.Error(t, err)
 }
 

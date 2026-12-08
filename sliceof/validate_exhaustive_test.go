@@ -18,28 +18,28 @@ func TestSliceof_SchemaValidate_AllScalarTypes(t *testing.T) {
 	t.Run("String", func(t *testing.T) {
 		value := sliceof.String{"alpha", "bravo"}
 		s := schema.New(schema.Array{Items: schema.String{}})
-		_, err := s.Validate(&value)
+		err := s.Validate(&value)
 		require.Nil(t, err)
 	})
 
 	t.Run("Int", func(t *testing.T) {
 		value := sliceof.Int{1, 2, 3}
 		s := schema.New(schema.Array{Items: schema.Integer{}})
-		_, err := s.Validate(&value)
+		err := s.Validate(&value)
 		require.Nil(t, err)
 	})
 
 	t.Run("Float", func(t *testing.T) {
 		value := sliceof.Float{1.5, 2.5}
 		s := schema.New(schema.Array{Items: schema.Number{}})
-		_, err := s.Validate(&value)
+		err := s.Validate(&value)
 		require.Nil(t, err)
 	})
 
 	t.Run("Any", func(t *testing.T) {
 		value := sliceof.Any{"alpha", "bravo"}
 		s := schema.New(schema.Array{Items: schema.String{}})
-		_, err := s.Validate(&value)
+		err := s.Validate(&value)
 		require.Nil(t, err)
 	})
 }
@@ -77,9 +77,8 @@ func TestSliceof_Object_ValueReceiverItems(t *testing.T) {
 	value := sliceof.Object[objectItem]{{Name: "Alice"}, {Name: "Bob"}}
 	s := schema.New(schema.Array{Items: objectItem_Schema()})
 
-	changed, err := s.Validate(&value)
+	err := s.Validate(&value)
 	require.Nil(t, err)
-	require.False(t, changed)
 }
 
 // TestSliceof_NestedArray validates an array whose items are themselves arrays
@@ -93,9 +92,8 @@ func TestSliceof_NestedArray(t *testing.T) {
 	}
 	s := schema.New(schema.Array{Items: schema.Array{Items: schema.String{}}})
 
-	changed, err := s.Validate(&value)
+	err := s.Validate(&value)
 	require.Nil(t, err)
-	require.False(t, changed)
 }
 
 // TestSliceof_NestedArray_InnerRewrite confirms a rewrite inside a nested inner array is detected.
@@ -108,6 +106,6 @@ func TestSliceof_NestedArray_InnerRewrite(t *testing.T) {
 	}
 	s := schema.New(schema.Array{Items: schema.Array{Items: schema.String{MaxLength: 3}}})
 
-	_, err := s.Validate(&value)
+	err := s.Validate(&value)
 	require.NotNil(t, err)
 }

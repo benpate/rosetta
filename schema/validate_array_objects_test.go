@@ -88,15 +88,14 @@ func TestValidateArray_ObjectItems_PointerReceivers(t *testing.T) {
 
 	s := New(Array{Items: pointerGetterStruct_Schema()})
 
-	// A clean value should validate without error and without being rewritten.
+	// A clean value validates without error, which also means that nothing was rewritten
 	value := pointerGetterSlice{
 		{Name: "Alice", URL: "https://example.com/alice"},
 		{Name: "Bob", URL: "https://example.com/bob"},
 	}
 
-	changed, err := s.Validate(&value)
+	err := s.Validate(&value)
 	require.Nil(t, err)
-	require.False(t, changed)
 }
 
 // TestValidateArray_ObjectItems_WritesBackRewrite confirms that when nested validation rewrites a
@@ -113,7 +112,7 @@ func TestValidateArray_ObjectItems_WritesBackRewrite(t *testing.T) {
 	}
 
 	// A rewrite is required, so Validate reports the value as not-valid-as-given.
-	_, err := s.Validate(&value)
+	err := s.Validate(&value)
 	require.NotNil(t, err)
 
 	// ...but the truncation must have been written back into the slice element.

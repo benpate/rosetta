@@ -39,10 +39,10 @@ func TestValidateString_Pattern_InvalidRegex(t *testing.T) {
 // TestValidateString_Pattern_ViaSchema confirms the Pattern rule is reachable through the
 // public Validate entry point too.
 func TestValidateString_Pattern_ViaSchema(t *testing.T) {
-	_, _, okErr := Validate(New(String{Pattern: "^[0-9]{3}$"}), "123")
+	okErr := Validate(New(String{Pattern: "^[0-9]{3}$"}), "123")
 	require.NoError(t, okErr)
 
-	_, _, failErr := Validate(New(String{Pattern: "^[0-9]{3}$"}), "12")
+	failErr := Validate(New(String{Pattern: "^[0-9]{3}$"}), "12")
 	require.Error(t, failErr)
 }
 
@@ -51,18 +51,14 @@ func TestValidateString_Pattern_ViaSchema(t *testing.T) {
  ***********************************/
 
 // TestSchemaValidate_Method_OK confirms the Schema.Validate method accepts a conforming value
-// and reports no change.
 func TestSchemaValidate_Method_OK(t *testing.T) {
-	changed, err := New(Integer{Minimum: null.NewInt64(0), Maximum: null.NewInt64(10)}).Validate(5)
-	require.NoError(t, err)
-	require.Empty(t, changed)
+	require.NoError(t, New(Integer{Minimum: null.NewInt64(0), Maximum: null.NewInt64(10)}).Validate(5))
 }
 
 // TestSchemaValidate_Method_Error confirms the Schema.Validate method rejects an out-of-range
 // value (which Set would clamp) rather than silently rewriting it.
 func TestSchemaValidate_Method_Error(t *testing.T) {
-	_, err := New(Integer{Maximum: null.NewInt64(10)}).Validate(10000)
-	require.Error(t, err)
+	require.Error(t, New(Integer{Maximum: null.NewInt64(10)}).Validate(10000))
 }
 
 // TestSchemaValidate_Method_RequiredIf confirms the Schema.Validate method also enforces
@@ -74,7 +70,7 @@ func TestSchemaValidate_Method_RequiredIf(t *testing.T) {
 	// name triggers the condition ("name is Aethelflad") but optional is empty -> error.
 	object := testStructA{Name: "Aethelflad", Optional: ""}
 
-	_, err := schema.Validate(&object)
+	err := schema.Validate(&object)
 	require.Error(t, err)
 }
 

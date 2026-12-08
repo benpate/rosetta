@@ -52,7 +52,7 @@ func TestClampThenCheck(t *testing.T) {
 			require.NoError(t, s.Set(&value, path, input))
 			require.EqualValues(t, 8, value[path])
 
-			_, err := s.Validate(&value)
+			err := s.Validate(&value)
 			require.NoError(t, err)
 		})
 	}

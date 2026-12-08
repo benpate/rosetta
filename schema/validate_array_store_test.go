@@ -41,11 +41,11 @@ func TestValidateArray_NamedString(t *testing.T) {
 		s := New(Array{Items: String{Required: true}})
 
 		present := sliceof.Object[testTag]{"present"}
-		_, err := s.Validate(&present)
+		err := s.Validate(&present)
 		require.NoError(t, err, "a value that is present is not missing")
 
 		empty := sliceof.Object[testTag]{""}
-		_, err = s.Validate(&empty)
+		err = s.Validate(&empty)
 		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
 	})
 }

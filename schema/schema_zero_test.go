@@ -33,7 +33,7 @@ func TestSchema_ZeroValue(t *testing.T) {
 		require.Equal(t, http.StatusInternalServerError, derp.ErrorCode(err))
 
 		// The methods that were already guarded, and the ones built on them
-		_, err = s.Validate(&value)
+		err = s.Validate(&value)
 		require.Error(t, err)
 
 		_, err = s.Normalize(&value)

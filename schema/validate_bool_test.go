@@ -38,7 +38,7 @@ func TestBoolGetter(t *testing.T) {
 	require.NoError(t, schema.Set(&getter, "value", true))
 	require.Equal(t, true, getter.value)
 
-	_, _, err = Validate(schema, &getter)
+	err = Validate(schema, &getter)
 	require.NoError(t, err)
 }
 
@@ -69,6 +69,6 @@ func TestBoolPointer(t *testing.T) {
 	require.NoError(t, schema.Set(&getter, "value", true))
 	require.Equal(t, true, getter.value)
 
-	_, _, err = Validate(schema, &getter)
+	err = Validate(schema, &getter)
 	require.NoError(t, err)
 }

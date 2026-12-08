@@ -85,16 +85,16 @@ func TestValidate_MapHeldByValue(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 
 			byValue := mapof.Any{"pt-BR": mapof.Any{"summary": "<script>x</script>ok"}}
-			_, valueErr := s.Validate(byValue)
+			valueErr := s.Validate(byValue)
 
 			byPointer := mapof.Any{"pt-BR": mapof.Any{"summary": "<script>x</script>ok"}}
-			_, pointerErr := s.Validate(&byPointer)
+			pointerErr := s.Validate(&byPointer)
 
 			require.True(t, derp.IsValidationError(valueErr))
 			require.True(t, derp.IsValidationError(pointerErr))
 			require.Equal(t, byPointer, byValue)
 
-			_, err := s.Validate(mapof.Any{"pt-BR": mapof.Any{"summary": "clean"}})
+			err := s.Validate(mapof.Any{"pt-BR": mapof.Any{"summary": "clean"}})
 			require.NoError(t, err)
 		})
 	}
@@ -112,7 +112,7 @@ func TestNormalize_PlainNestedMap(t *testing.T) {
 			require.NoError(t, err)
 			require.Empty(t, rewrites)
 
-			_, err = s.Validate(&clean)
+			err = s.Validate(&clean)
 			require.NoError(t, err)
 
 			dirty := decodeJSON(t, `{"pt-BR":{"summary":"<script>x</script>ok"}}`)

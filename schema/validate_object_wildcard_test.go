@@ -26,10 +26,10 @@ func TestValidateObject_Wildcard_Validate(t *testing.T) {
 
 	s := New(Object{Wildcard: String{MaxLength: 5}})
 
-	_, err := s.Validate(mapof.Any{"short": "abc"})
+	err := s.Validate(mapof.Any{"short": "abc"})
 	require.Nil(t, err)
 
-	_, err = s.Validate(mapof.Any{"long": "abcdefgh"})
+	err = s.Validate(mapof.Any{"long": "abcdefgh"})
 	require.NotNil(t, err)
 }
 
@@ -43,7 +43,7 @@ func TestValidateObject_Wildcard_DeclaredPropertyWins(t *testing.T) {
 
 	value := mapof.Any{"name": "a longer name", "tag": "abc"}
 
-	_, err := s.Validate(value)
+	err := s.Validate(value)
 	require.Nil(t, err)
 }
 
@@ -69,7 +69,7 @@ func TestValidateObject_Wildcard_IgnoresNonMaps(t *testing.T) {
 	s := New(Object{Wildcard: String{MaxLength: 3}})
 
 	// declaredMap declares IsMap but has no Keys, so its keys cannot be listed
-	_, err := s.Validate(declaredMap{"anything": "longer than three"})
+	err := s.Validate(declaredMap{"anything": "longer than three"})
 	require.Nil(t, err)
 }
 
@@ -165,7 +165,7 @@ func TestValidateObject_Wildcard_StructEntry_Validate(t *testing.T) {
 		"pt-BR": {Values: mapof.Any{"summary": "<script>x</script>resumo"}},
 	}
 
-	_, err := translationSchema().Validate(&value)
+	err := translationSchema().Validate(&value)
 	require.NotNil(t, err)
 }
 
@@ -207,7 +207,7 @@ func TestValidateObject_Wildcard_DottedKey(t *testing.T) {
 	s := New(Object{Wildcard: String{MaxLength: 10}})
 	value := mapof.String{"mastodon.social": "123"}
 
-	_, err := s.Validate(&value)
+	err := s.Validate(&value)
 	require.Nil(t, err)
 	require.Equal(t, mapof.String{"mastodon.social": "123"}, value)
 }
@@ -246,7 +246,7 @@ func TestValidateObject_Wildcard_UnreadableValues(t *testing.T) {
 	}
 
 	value := newValue()
-	_, err := s.Validate(&value)
+	err := s.Validate(&value)
 	require.Nil(t, err)
 	require.Equal(t, newValue(), value)
 
@@ -262,7 +262,7 @@ func TestValidateObject_Wildcard_RequiredUnreadableValue(t *testing.T) {
 
 	s := New(Object{Wildcard: String{Required: true}})
 
-	_, err := s.Validate(&mapof.Any{"list": []any{"a", "b"}})
+	err := s.Validate(&mapof.Any{"list": []any{"a", "b"}})
 	require.NotNil(t, err)
 }
 
@@ -270,13 +270,13 @@ func TestValidateObject_Wildcard_RequiredUnreadableValue(t *testing.T) {
 // cannot use are left alone, as they were before wildcard validation existed
 func TestValidateObject_Wildcard_TypedMaps(t *testing.T) {
 
-	_, err := New(Object{Wildcard: String{}}).Validate(&mapof.Object[string]{"a": "hello"})
+	err := New(Object{Wildcard: String{}}).Validate(&mapof.Object[string]{"a": "hello"})
 	require.Nil(t, err)
 
-	_, err = New(Object{Wildcard: Integer{}}).Validate(&mapof.Object[int]{"a": 1})
+	err = New(Object{Wildcard: Integer{}}).Validate(&mapof.Object[int]{"a": 1})
 	require.Nil(t, err)
 
-	_, err = New(Object{Wildcard: String{}}).Validate(&mapof.Template{"a": "hello"})
+	err = New(Object{Wildcard: String{}}).Validate(&mapof.Template{"a": "hello"})
 	require.Nil(t, err)
 }
 
@@ -298,7 +298,7 @@ func TestValidateObject_Wildcard_KeysNotModified(t *testing.T) {
 	value := keysAliasMap{String: mapof.String{"a": "1", "b": "2"}, keys: []string{"a", "b"}}
 	s := New(Object{Properties: ElementMap{"a": String{}}, Wildcard: String{}})
 
-	_, err := s.Validate(&value)
+	err := s.Validate(&value)
 	require.Nil(t, err)
 	require.Equal(t, []string{"a", "b"}, value.keys)
 }

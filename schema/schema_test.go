@@ -61,17 +61,13 @@ func TestSchemaValidateRequiredIf(t *testing.T) {
 	schema := New(testStructA_Schema())
 
 	{
-		newValue, changed, err := Validate(schema, &value)
-		require.Equal(t, &value, newValue)
-		require.False(t, changed)
+		err := Validate(schema, &value)
 		require.NoError(t, err)
 	}
 
 	{
 		value.Name = "Aethelflad"
-		newValue, changed, err := Validate(schema, &value)
-		require.Equal(t, &value, newValue)
-		require.False(t, changed)
+		err := Validate(schema, &value)
 		require.Error(t, err)
 	}
 }

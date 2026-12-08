@@ -27,10 +27,10 @@ func TestStringUnmarshal(t *testing.T) {
 
 	require.True(t, s.Element.(String).Required)
 
-	_, _, err = Validate(s, "this should work")
+	err = Validate(s, "this should work")
 	require.Nil(t, err)
 
-	_, _, err = Validate(s, "")
+	err = Validate(s, "")
 
 	require.Error(t, err)
 }

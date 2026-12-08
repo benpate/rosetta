@@ -82,25 +82,18 @@ func (schema Schema) Match(value any, expression exp.Expression) (bool, error) {
 	return result, resultError
 }
 
-// Validate checks the provided value against this schema and its required-if conditions.  The bool
-// is always FALSE, because a value that had to be rewritten is reported as a validation error.
-func (schema Schema) Validate(value any) (bool, error) {
+// Validate checks the provided value against this schema, and returns an error when it does not
+// conform as given.  A rewrite is reported as an error; Normalize applies it instead.
+func (schema Schema) Validate(value any) error {
 
 	const location = "schema.Schema.Validate"
 
-	// Validate the top-level item; a rewrite comes back as an error, never as a change
-	_, changed, err := Validate(schema, value)
-
-	if err != nil {
-		return false, derp.Wrap(err, location, "Validation error")
+	// Validate the top-level item, which also checks every required-if condition
+	if err := Validate(schema, value); err != nil {
+		return derp.Wrap(err, location, "Validation error")
 	}
 
-	// Validate required-if conditions.
-	if err := schema.ValidateRequiredIf(value); err != nil {
-		return false, derp.Wrap(err, location, "RequiredIf validation error")
-	}
-
-	return changed, nil
+	return nil
 }
 
 // ValidateRequiredIf returns an error if any conditionally-required field in the

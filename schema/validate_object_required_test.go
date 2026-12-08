@@ -27,7 +27,7 @@ func TestValidateObject_Map_OptionalAbsent_RequiredPresent(t *testing.T) {
 	s := requiredOptionalSchema()
 	value := mapof.String{"required": "present"}
 
-	_, err := s.Validate(value)
+	err := s.Validate(value)
 	require.Nil(t, err)
 }
 
@@ -39,7 +39,7 @@ func TestValidateObject_Map_RequiredAbsent(t *testing.T) {
 	s := requiredOptionalSchema()
 	value := mapof.String{"optional": "present"} // required key is missing
 
-	_, err := s.Validate(value)
+	err := s.Validate(value)
 	require.NotNil(t, err)
 }
 
@@ -50,7 +50,7 @@ func TestValidateObject_Map_RequiredPresentButEmpty(t *testing.T) {
 	s := requiredOptionalSchema()
 	value := mapof.String{"required": ""}
 
-	_, err := s.Validate(value)
+	err := s.Validate(value)
 	require.NotNil(t, err)
 }
 
@@ -60,6 +60,6 @@ func TestValidateObject_Map_BothPresent(t *testing.T) {
 	s := requiredOptionalSchema()
 	value := mapof.String{"required": "here", "optional": "also here"}
 
-	_, err := s.Validate(value)
+	err := s.Validate(value)
 	require.Nil(t, err)
 }

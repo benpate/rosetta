@@ -18,7 +18,7 @@ func TestValidate_RewriteDetails_FlatProperty(t *testing.T) {
 	// "TooLongName" exceeds MaxLength:8, so validation truncates (rewrites) it.
 	value := pointerGetterStruct{Name: "TooLongName", URL: "https://example.com/x"}
 
-	_, _, err := Validate(s, &value)
+	err := Validate(s, &value)
 	require.NotNil(t, err)
 
 	details := errorDetails(t, err)
@@ -37,7 +37,7 @@ func TestValidate_RewriteDetails_ArrayItem(t *testing.T) {
 		{Name: "TooLongName", URL: "https://example.com/x"},
 	}
 
-	_, _, err := Validate(s, &value)
+	err := Validate(s, &value)
 	require.NotNil(t, err)
 
 	details := errorDetails(t, err)

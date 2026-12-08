@@ -130,13 +130,12 @@ func TestObject_Validate(t *testing.T) {
 	object := newTestStructA()
 	schema := New(testStructA_Schema())
 
-	value, changed, err := Validate(schema, &object)
+	err := Validate(schema, &object)
 	require.Nil(t, err)
-	require.False(t, changed)
 	require.Equal(t, &testStructA{
 		Name:     "John Connor",
 		Latitude: 45.123456,
 		Active:   true,
 		Array:    testArrayA{"one", "two", "three"},
-	}, value)
+	}, &object)
 }

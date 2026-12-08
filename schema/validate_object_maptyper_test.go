@@ -33,7 +33,7 @@ func TestValidateObject_DeclaredMap_SkipsAbsentKeys(t *testing.T) {
 
 	value := declaredMap{"present": "here"}
 
-	_, err := s.Validate(value)
+	err := s.Validate(value)
 	require.Nil(t, err)
 }
 
@@ -53,6 +53,6 @@ func TestValidateObject_StructMissingAccessor_Errors(t *testing.T) {
 		"name": String{},
 	}})
 
-	_, err := s.Validate(brokenStruct{Name: "Sarah Connor"})
+	err := s.Validate(brokenStruct{Name: "Sarah Connor"})
 	require.NotNil(t, err)
 }

@@ -22,12 +22,12 @@ func TestValidateObject_DoublePointerRefused(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 
 			// One pointer is the control
-			_, err := s.Validate(&mapof.Any{"name": "ok"})
+			err := s.Validate(&mapof.Any{"name": "ok"})
 			require.NoError(t, err)
 
 			pointer := &mapof.Any{"name": "ok"}
 
-			_, err = s.Validate(&pointer)
+			err = s.Validate(&pointer)
 			require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
 			require.Equal(t, "Expected a map, found a single value", derp.RootMessage(err))
 
