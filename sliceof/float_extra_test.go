@@ -62,9 +62,13 @@ func TestFloat_Contains(t *testing.T) {
 	require.False(t, x.Contains(9.0))
 	require.True(t, x.NotContains(9.0))
 
-	// Note: the method is named ContainsFloaterface in the source (a typo)
+	require.True(t, x.ContainsInterface(2.0))
+	require.True(t, x.ContainsInterface("2")) // coerced
+	require.False(t, x.ContainsInterface(9.0))
+	require.False(t, x.ContainsInterface("two"))
+
+	// The misspelled name still answers the same way
 	require.True(t, x.ContainsFloaterface(2.0))
-	require.True(t, x.ContainsFloaterface("2")) // coerced
 	require.False(t, x.ContainsFloaterface(9.0))
 
 	require.True(t, x.ContainsAny(9.0, 2.0))

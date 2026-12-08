@@ -113,8 +113,15 @@ func (x Float) Range() iter.Seq2[int, float64] {
 	return slice.Range(x)
 }
 
-// ContainsFloaterface returns TRUE if the provided generic value is contained in the slice.
+// ContainsFloaterface is a misspelled name for ContainsInterface.
+//
+// Deprecated: Use ContainsInterface, which compare.Contains recognizes.
 func (x Float) ContainsFloaterface(value any) bool {
+	return x.ContainsInterface(value)
+}
+
+// ContainsInterface returns TRUE if the provided generic value is contained in the slice.
+func (x Float) ContainsInterface(value any) bool {
 
 	// Convert the value to an float64
 	if value, ok := convert.FloatOk(value, 0); ok {
