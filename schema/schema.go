@@ -121,6 +121,11 @@ func (schema Schema) GetElement(path string) (Element, bool) {
 		return nil, false
 	}
 
+	// RULE: A path with an empty segment ("name.", ".name") names no element
+	if hasEmptySegment(path) {
+		return nil, false
+	}
+
 	return schema.Element.GetElement(path)
 }
 

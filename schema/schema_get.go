@@ -17,6 +17,11 @@ func (schema Schema) Get(object any, path string) (any, error) {
 		return nil, derp.Internal(location, "Schema must not be nil")
 	}
 
+	// RULE: A path with an empty segment ("name.", ".name") names no field, as in Set and Remove
+	if hasEmptySegment(path) {
+		return nil, derp.BadRequest(location, "Invalid property", path)
+	}
+
 	return getPropertyRecursive(schema.Element, object, path)
 }
 
