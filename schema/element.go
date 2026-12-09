@@ -47,6 +47,11 @@ type WritableElement interface {
 // inheritElement merges the parent element into the child, and returns the merged child.
 func inheritElement(child Element, parent Element) Element {
 
+	// RULE: A nil child is an undeclared property, so it is taken from the parent
+	if isNil(child) {
+		return copyInherited(parent)
+	}
+
 	// An Object inherits by writing through its Properties map, but Inherit has a value
 	// receiver, so it cannot allocate that map on the caller's behalf.  Allocating here --
 	// before delegating -- is what keeps inheritance into an empty Object from being

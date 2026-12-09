@@ -38,6 +38,11 @@ func validate_Object(element Object, value any) (any, rewriteList, error) {
 	// which facilitates partial updates and multiple, semi-overlapping schemas per object.
 	for key, subElement := range element.Properties {
 
+		// RULE: A nil child is an undeclared property, so its value is neither read nor validated
+		if isNil(subElement) {
+			continue
+		}
+
 		// Get the property from the object
 		propertyValue, err := getProperty(element, value, key)
 

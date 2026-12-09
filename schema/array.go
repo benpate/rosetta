@@ -110,11 +110,12 @@ func (element Array) GetElement(name string) (Element, bool) {
 		_, ok = Index(head)
 	}
 
-	if ok {
-		return element.Items.GetElement(tail)
+	// RULE: A nil Items element describes no item, so nothing below this Array can be found
+	if !ok || isNil(element.Items) {
+		return nil, false
 	}
 
-	return nil, false
+	return element.Items.GetElement(tail)
 }
 
 // Inherit implements the Element interface
@@ -178,17 +179,22 @@ func (element Array) Append(value ArraySetter, item any) error {
  * Marshal / Unmarshal Methods
  ******************************************/
 
-// MarshalMap populates object data into a map[string]any
+// MarshalMap populates object data into a map[string]any.  A nil Items element is left out.
 func (element Array) MarshalMap() map[string]any {
 
-	return map[string]any{
+	result := map[string]any{
 		"type":        TypeArray,
-		"items":       element.Items.MarshalMap(),
 		"minLength":   element.MinLength,
 		"maxLength":   element.MaxLength,
 		"required":    element.Required,
 		"required-if": element.RequiredIf,
 	}
+
+	if !isNil(element.Items) {
+		result["items"] = element.Items.MarshalMap()
+	}
+
+	return result
 }
 
 // UnmarshalMap tries to populate this object using data from a map[string]any

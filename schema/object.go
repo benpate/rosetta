@@ -30,7 +30,13 @@ func (element Object) GetElement(name string) (Element, bool) {
 
 	head, tail := list.Split(name, list.DelimiterDot)
 
+	// RULE: A nil child is an undeclared property, so neither it nor anything below it is found
 	if child, ok := element.Properties[head]; ok {
+
+		if isNil(child) {
+			return nil, false
+		}
+
 		return child.GetElement(tail)
 	}
 
@@ -53,6 +59,12 @@ func (element Object) DefaultValue() any {
 	result := make(map[string]any)
 
 	for key, element := range element.Properties {
+
+		// A nil child is an undeclared property, and has no default
+		if isNil(element) {
+			continue
+		}
+
 		result[key] = element.DefaultValue()
 	}
 
@@ -79,6 +91,12 @@ func (element Object) validateRequiredIf(schema Schema, path list.List, globalVa
 	// RULE: A Wildcard's condition is not evaluated, as with an Array's items, because a
 	// condition is a path from the schema root and cannot name "this key"
 	for name, subElement := range element.Properties {
+
+		// A nil child is an undeclared property, and has no condition
+		if isNil(subElement) {
+			continue
+		}
+
 		subPath := path.PushTail(name)
 		if err := subElement.validateRequiredIf(schema, subPath, globalValue); err != nil {
 			return derp.Wrap(err, location, "Validating property", subPath.String())
@@ -170,6 +188,11 @@ func (element Object) AllProperties() ElementMap {
 
 	for name, property := range element.Properties {
 
+		// A nil child is an undeclared property, and is left out
+		if isNil(property) {
+			continue
+		}
+
 		if object, ok := property.(Object); ok {
 
 			for subName, subProperty := range object.AllProperties() {
@@ -194,6 +217,11 @@ func (element Object) MarshalMap() map[string]any {
 	properties := make(map[string]any, len(element.Properties))
 
 	for key, property := range element.Properties {
+
+		// A nil child is an undeclared property, and is left out
+		if isNil(property) {
+			continue
+		}
 
 		propertyMap := property.MarshalMap()
 
