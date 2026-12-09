@@ -8,7 +8,7 @@ import (
 // of every rewritten value, or an error when the value cannot be made to conform.
 func Normalize(schema Schema, value any) ([]string, error) {
 
-	const location = "schema.Schema.Normalize"
+	const location = "schema.Normalize"
 
 	// RULE: Schema element cannot be nil
 	if isNil(schema.Element) {

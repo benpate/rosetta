@@ -41,7 +41,7 @@ func TestErrorDetails_NameTypesNotValues(t *testing.T) {
 	t.Run("Normalize", func(t *testing.T) {
 		object := newObject()
 		_, err := schema.Normalize(&object)
-		require.Equal(t, "schema.Schema.Normalize", derp.Location(err))
+		require.Equal(t, "schema.Normalize", derp.Location(err))
 		requireNoSecretInDetails(t, err)
 	})
 

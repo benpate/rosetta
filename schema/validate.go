@@ -11,7 +11,7 @@ import (
 // A value that a format or a limit would rewrite is not valid as given; Normalize rewrites it instead.
 func Validate(schema Schema, value any) error {
 
-	const location = "schema.Schema.Validate"
+	const location = "schema.Validate"
 
 	// RULE: Schema element cannot be nil
 	if isNil(schema.Element) {

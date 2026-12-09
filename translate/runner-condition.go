@@ -90,7 +90,7 @@ func (runner *conditionRunner) UnmarshalMap(data mapof.Any) error {
 // constructor takes rules that are already built, so it does not go through here.
 func (runner *conditionRunner) populate(condition string, thenRules []map[string]any, elseRules []map[string]any) error {
 
-	const location = "rosetta.translate.conditionRunner.UnmarshalMap"
+	const location = "rosetta.translate.conditionRunner.populate"
 
 	// Parse Condition, with the same funcmap that the Condition constructor uses
 	conditionTemplate, err := template.New("").Funcs(funcmap.All()).Parse(condition)

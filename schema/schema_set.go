@@ -117,7 +117,7 @@ func pathDetail(path string) string {
 // SetProperty sets the value at the specified path within the object according to the provided schema
 func SetProperty(element Element, object any, path string, value any) (err error) {
 
-	const location = "schema.setProperty"
+	const location = "schema.SetProperty"
 
 	defer func() {
 		if recovered := recover(); recovered != nil {
