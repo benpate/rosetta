@@ -7,8 +7,8 @@ import (
 )
 
 // NOTE: These tests cover two of Schema.Append's error branches: a path that is not an array,
-// and a value Get cannot read.  Its success path, which hands Set a pointer to the grown array, is
-// exercised by translate's TestAppend.
+// and a value Get cannot read.  Its success path, and a value that Set refuses, are covered in
+// schema_append_test.go, and translate's TestAppend exercises a root list of maps.
 
 func TestSchema_Append_NotAnArray(t *testing.T) {
 	// Appending to a non-array element returns an error

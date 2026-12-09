@@ -49,17 +49,6 @@ func TestRemove_Errors(t *testing.T) {
 	require.False(t, schema.Remove(&value, "still-wrong"))
 }
 
-// removeTags is a struct whose GetPointer returns the address of its list, as Emissary's models do
-type removeTags struct{ Tags sliceof.Any }
-
-// GetPointer returns the address of the Tags list
-func (r *removeTags) GetPointer(name string) (any, bool) {
-	if name == "tags" {
-		return &r.Tags, true
-	}
-	return nil, false
-}
-
 // TestRemove_PastEnd proves that a path past the end of a list removes nothing and grows nothing,
 // with or without a MaxLength on the Array, while an index inside the list still removes its item
 func TestRemove_PastEnd(t *testing.T) {
@@ -74,7 +63,7 @@ func TestRemove_PastEnd(t *testing.T) {
 	for name, schema := range schemas {
 		t.Run(name, func(t *testing.T) {
 
-			value := removeTags{Tags: sliceof.Any{mapof.Any{"a": "x"}}}
+			value := testTags{Tags: sliceof.Any{mapof.Any{"a": "x"}}}
 
 			require.False(t, schema.Remove(&value, "tags.500000.a"))
 			require.False(t, schema.Remove(&value, "tags.500000"))
@@ -96,7 +85,7 @@ func TestRemove_UndefinedPath(t *testing.T) {
 		"tags": Array{Items: Object{Properties: ElementMap{"a": String{}}}},
 	}})
 
-	value := removeTags{Tags: sliceof.Any{mapof.Any{"a": "x"}}}
+	value := testTags{Tags: sliceof.Any{mapof.Any{"a": "x"}}}
 
 	require.False(t, schema.Remove(&value, ""))
 	require.False(t, schema.Remove(&value, "tags."))
