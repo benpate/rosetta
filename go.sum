@@ -2,8 +2,12 @@ github.com/aymerick/douceur v0.2.0 h1:Mv+mAeH1Q+n9Fr+oyamOlAkUNPWPlA8PPGR0QAaYuP
 github.com/aymerick/douceur v0.2.0/go.mod h1:wlT5vV2O3h55X9m7iVYN0TBM0NH/MmbLnd30/FjWUq4=
 github.com/benpate/derp v0.50.0 h1:2jAe0OJWfjkk0xyzF8HiwfPo1la8ewGJ0rw42YgyxT4=
 github.com/benpate/derp v0.50.0/go.mod h1:SxvA+hUVvdvMvw8CxuxqhwjbFmtehfInhMzJcEpfW6o=
+github.com/benpate/derp v0.51.0 h1:PkN544vQ86erEKAxDiuEV1rACSCNp3kl81VwFuY/u2E=
+github.com/benpate/derp v0.51.0/go.mod h1:0gUAaDrHnfCxQRypSz2tHePmH8VV/8pZWC9Gz/R9i5I=
 github.com/benpate/exp v0.12.0 h1:6nVyNuv3iFjF0nnYnYoWyeJcPam+fWzkSR9K0hmZlDc=
 github.com/benpate/exp v0.12.0/go.mod h1:wV/bpDgPJMJwCGYGXVA1VTGszGb09s48ek0QPDe9CFE=
+github.com/benpate/redact v0.1.0 h1:TkGkSjQjQ4aPh63H7Y2+6kRHoOob/6/mzjTuVeIiELs=
+github.com/benpate/redact v0.1.0/go.mod h1:6kRjrrlJRJSKkXmU2JLUjQJUqvT0wv6JlvVpl09UJek=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/gorilla/css v1.0.1 h1:ntNaBIghp6JmvWnxbZKANoLyuXTPZ4cAMlo6RyhlbO8=
