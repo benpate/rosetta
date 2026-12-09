@@ -4,17 +4,20 @@ import (
 	"strconv"
 )
 
-// Index converts a string into an array index, and TRUE if it is a non-negative integer below every
+// Index converts a string into an array index, and TRUE if it is a plain run of digits below every
 // maximum provided. Otherwise it returns FALSE, with 0 or one less than the first maximum reached.
 func Index(token string, maxLengths ...int) (int, bool) {
 
-	result, err := strconv.Atoi(token)
-
-	if err != nil {
+	// RULE: One item has one name.  A sign, a leading zero, or a space ("+1", "01", " 1") is
+	// refused, as isIndex refuses it beneath Any, so that it cannot alias the item it parses to.
+	if !isIndex(token) {
 		return 0, false
 	}
 
-	if result < 0 {
+	// Only a run of digits too long for an int fails here
+	result, err := strconv.Atoi(token)
+
+	if err != nil {
 		return 0, false
 	}
 
