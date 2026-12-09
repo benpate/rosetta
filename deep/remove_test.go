@@ -227,7 +227,7 @@ func TestRemove_UnsupportedTypes(t *testing.T) {
 			err := Remove(value, "bcc")
 
 			require.Error(t, err)
-			require.True(t, derp.IsInternalServerError(err), "expected an Internal error")
+			require.True(t, derp.IsInternal(err), "expected an Internal error")
 		})
 	}
 }
@@ -296,7 +296,7 @@ func TestRemove_MaxDepth(t *testing.T) {
 		err := Remove(value, "bcc")
 
 		require.Error(t, err)
-		require.True(t, derp.IsInternalServerError(err))
+		require.True(t, derp.IsInternal(err))
 		require.Less(t, len(errorText(t, err)), 2_000)
 	})
 
@@ -402,7 +402,7 @@ func TestRemoveFunc(t *testing.T) {
 		err := RemoveFunc(value, nil)
 
 		require.Error(t, err)
-		require.True(t, derp.IsInternalServerError(err))
+		require.True(t, derp.IsInternal(err))
 		require.Equal(t, map[string]any{"bcc": 1}, value)
 
 		require.Error(t, RemoveWithDepth(value, 0, nil))

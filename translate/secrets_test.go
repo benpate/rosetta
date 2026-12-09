@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/benpate/derp"
-	"github.com/benpate/derp/plugins"
+	"github.com/benpate/derp/reporters"
 	"github.com/benpate/rosetta/mapof"
 	"github.com/benpate/rosetta/schema"
 	"github.com/stretchr/testify/require"
@@ -89,8 +89,8 @@ func TestPath_ErrorOmitsValue(t *testing.T) {
 func TestExecuteTemplate_ReportOmitsData(t *testing.T) {
 
 	recorder := &errorRecorder{}
-	derp.SetPlugins(recorder)
-	defer derp.SetPlugins(plugins.JSON{})
+	derp.SetReporters(recorder)
+	defer derp.SetReporters(reporters.JSON{})
 
 	sourceSchema := schema.New(schema.Object{Properties: schema.ElementMap{
 		"Label":    schema.String{},
@@ -154,8 +154,8 @@ func TestExecuteTemplate_ReportOmitsParserText(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 
 			recorder := &errorRecorder{}
-			derp.SetPlugins(recorder)
-			defer derp.SetPlugins(plugins.JSON{})
+			derp.SetReporters(recorder)
+			defer derp.SetReporters(reporters.JSON{})
 
 			target := mapof.NewAny()
 			rules := New(

@@ -44,7 +44,7 @@ func (schema Schema) Set(object any, path string, value any) error {
 		// Re-root a validation failure with the failing path prefixed, so handlers that
 		// surface the ROOT message of a 422 chain can tell the user WHICH field failed.
 		// The original error rides along as a detail (outside the unwrap chain) for the log.
-		if derp.IsValidationError(err) {
+		if derp.IsValidation(err) {
 			return derp.Validation(path+": "+derp.RootMessage(err), location, err)
 		}
 

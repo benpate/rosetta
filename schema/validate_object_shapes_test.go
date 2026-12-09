@@ -90,8 +90,8 @@ func TestValidate_MapHeldByValue(t *testing.T) {
 			byPointer := mapof.Any{"pt-BR": mapof.Any{"summary": "<script>x</script>ok"}}
 			pointerErr := s.Validate(&byPointer)
 
-			require.True(t, derp.IsValidationError(valueErr))
-			require.True(t, derp.IsValidationError(pointerErr))
+			require.True(t, derp.IsValidation(valueErr))
+			require.True(t, derp.IsValidation(pointerErr))
 			require.Equal(t, byPointer, byValue)
 
 			err := s.Validate(mapof.Any{"pt-BR": mapof.Any{"summary": "clean"}})
@@ -141,11 +141,11 @@ func TestValidateObject_WrongKind(t *testing.T) {
 
 				value := mapof.Any{"pt-BR": wrong}
 				_, err := s.Normalize(&value)
-				require.True(t, derp.IsValidationError(err))
+				require.True(t, derp.IsValidation(err))
 				requireNoSecretInDetails(t, err)
 
 				err = s.Set(&mapof.Any{}, "pt-BR", wrong)
-				require.True(t, derp.IsValidationError(err))
+				require.True(t, derp.IsValidation(err))
 				requireNoSecretInDetails(t, err)
 			})
 		}

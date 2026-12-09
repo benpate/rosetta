@@ -198,7 +198,7 @@ func TestCopy_MaxDepth(t *testing.T) {
 
 		require.Error(t, err)
 		require.Nil(t, result)
-		require.True(t, derp.IsInternalServerError(err))
+		require.True(t, derp.IsInternal(err))
 	})
 
 	t.Run("slice that contains itself", func(t *testing.T) {
@@ -343,7 +343,7 @@ func TestCopy_UnsupportedTypes(t *testing.T) {
 
 			require.Error(t, err)
 			require.Nil(t, result)
-			require.True(t, derp.IsInternalServerError(err), "expected an Internal error")
+			require.True(t, derp.IsInternal(err), "expected an Internal error")
 		})
 	}
 }
@@ -448,7 +448,7 @@ func TestCopy_Copier(t *testing.T) {
 
 		require.Error(t, err)
 		require.Nil(t, result)
-		require.True(t, derp.IsInternalServerError(err))
+		require.True(t, derp.IsInternal(err))
 	})
 
 	t.Run("wrong type in a typed map", func(t *testing.T) {
@@ -520,7 +520,7 @@ func TestCopy_ReturnsCallersType(t *testing.T) {
 		result, err := Copy(testWrongCopier{})
 
 		require.Error(t, err)
-		require.True(t, derp.IsInternalServerError(err))
+		require.True(t, derp.IsInternal(err))
 		require.Equal(t, testWrongCopier{}, result)
 	})
 }

@@ -72,7 +72,7 @@ func TestValidateArray_ListsHeldByValue(t *testing.T) {
 			_, _, err := normalize(tags)
 			require.Error(t, err)
 			code := derp.ErrorCode(err)
-			require.True(t, derp.IsValidationError(err), "expected 422, got %d", code)
+			require.True(t, derp.IsValidation(err), "expected 422, got %d", code)
 		})
 	}
 
@@ -117,7 +117,7 @@ func TestValidateArray_UnconvertibleListHeldByValue(t *testing.T) {
 	_, err := tagsSchema().Normalize(&document)
 
 	require.Error(t, err)
-	require.True(t, derp.IsInternalServerError(err))
+	require.True(t, derp.IsInternal(err))
 	require.Equal(t, tagsDocument([]string{"a"}), document)
 }
 

@@ -23,7 +23,7 @@ func TestUUID(t *testing.T) {
 		t.Helper()
 		result, err := UUID("")(input)
 		require.Error(t, err, input)
-		require.True(t, derp.IsValidationError(err), input)
+		require.True(t, derp.IsValidation(err), input)
 		require.Equal(t, "", result, input)
 	}
 

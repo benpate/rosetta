@@ -59,7 +59,7 @@ func TestGet_String_UnsupportedProperty(t *testing.T) {
 	require.Error(t, err)
 
 	// Dig to the leaf error that actually classified the failure.
-	root := derp.RootCause(err)
+	root := derp.Unwrap(err)
 
 	// The interface IS satisfied, so we must NOT report a type mismatch...
 	require.NotContains(t, derp.Message(root), "must be a StringGetter")
@@ -81,5 +81,5 @@ func TestGet_String_UnsupportedType(t *testing.T) {
 	require.Error(t, err)
 
 	// The object is genuinely the wrong type, so the original message stands.
-	require.Equal(t, "Object must be a StringGetter or PointerGetter", derp.Message(derp.RootCause(err)))
+	require.Equal(t, "Object must be a StringGetter or PointerGetter", derp.Message(derp.Unwrap(err)))
 }

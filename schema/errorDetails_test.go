@@ -55,7 +55,7 @@ func TestErrorDetails_NameTypesNotValues(t *testing.T) {
 	t.Run("SetScalarForObject", func(t *testing.T) {
 		object := newObject()
 		err := schema.Set(&object, "child", testSecret)
-		require.True(t, derp.IsValidationError(err))
+		require.True(t, derp.IsValidation(err))
 		requireNoSecretInDetails(t, err)
 	})
 

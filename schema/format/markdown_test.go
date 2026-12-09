@@ -95,7 +95,7 @@ func TestMarkdown_ReportsValidationError(t *testing.T) {
 	_, err := Markdown("")("<script>alert(1)</script>")
 
 	require.Error(t, err)
-	require.True(t, derp.IsValidationError(err))
+	require.True(t, derp.IsValidation(err))
 }
 
 // TestMarkdown_IgnoresArgument confirms that the format takes no configuration, so an

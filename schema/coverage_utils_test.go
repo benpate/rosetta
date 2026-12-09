@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/benpate/derp"
-	"github.com/benpate/derp/plugins"
 	"github.com/benpate/rosetta/schema/format"
 	"github.com/stretchr/testify/require"
 )
@@ -106,9 +105,9 @@ func TestUseFormat_ConcurrentReadsAndLateWrites(t *testing.T) {
 
 	// Silence derp reporting so the many expected "ignored" reports don't
 	// flood the test output.
-	// derp.Plugins holds a mutex and cannot be copied, so restore derp's default reporter instead
-	derp.Plugins.Clear()
-	t.Cleanup(func() { derp.SetPlugins(plugins.JSON{}) })
+	previous := derp.Reporters()
+	derp.SetReporters()
+	t.Cleanup(func() { derp.SetReporters(previous...) })
 
 	element := String{Format: "no-html"}
 

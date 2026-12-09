@@ -21,12 +21,12 @@ func TestSet_PathDepthIsBounded(t *testing.T) {
 	require.NoError(t, s.Set(&mapof.Any{}, deepest, "v"))
 
 	tooDeep := "data." + strings.Repeat("a.", maxPathSegments-1) + "x"
-	require.True(t, derp.IsValidationError(s.Set(&mapof.Any{}, tooDeep, "v")))
+	require.True(t, derp.IsValidation(s.Set(&mapof.Any{}, tooDeep, "v")))
 
 	// Before 2026-10-22, about 1 MB of such a path overflowed the stack, which no recover catches
 	long := "data." + strings.Repeat("a.", 50_000) + "x"
 	err := s.Set(&mapof.Any{}, long, "v")
-	require.True(t, derp.IsValidationError(err))
+	require.True(t, derp.IsValidation(err))
 
 	encoded, _ := json.Marshal(err)
 	require.Less(t, len(encoded), 1000, "the error does not repeat the path")
@@ -45,7 +45,7 @@ func TestSet_ValidationErrorNamesField(t *testing.T) {
 
 	err := schema.Set(&object, "masterKey", "")
 	require.Error(t, err)
-	require.True(t, derp.IsValidationError(err))
+	require.True(t, derp.IsValidation(err))
 	require.Equal(t, "masterKey: Minimum length is 64", derp.RootMessage(err))
 }
 
@@ -66,7 +66,7 @@ func TestSet_ValidationErrorSurvivesWrapping(t *testing.T) {
 	// Mimic a handler-level wrap on top of SetAll's own wrap
 	wrapped := derp.Wrap(err, "handler.Location", "Setting config values")
 
-	require.True(t, derp.IsValidationError(wrapped))
+	require.True(t, derp.IsValidation(wrapped))
 	require.Equal(t, "masterKey: Minimum length is 64", derp.RootMessage(wrapped))
 }
 
@@ -82,7 +82,7 @@ func TestSet_UnknownPathIsValidation(t *testing.T) {
 
 	err := schema.Set(&object, "missing", "x")
 	require.Error(t, err)
-	require.True(t, derp.IsValidationError(err))
+	require.True(t, derp.IsValidation(err))
 	require.Equal(t, "Unknown field: missing", derp.RootMessage(err))
 }
 
