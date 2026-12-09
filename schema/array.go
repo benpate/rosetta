@@ -160,6 +160,11 @@ func (element Array) Append(value ArraySetter, item any) error {
 
 	const location = "schema.Array.Append"
 
+	// RULE: A nil list has nowhere to store the item, and its Length would panic
+	if isNil(value) {
+		return derp.Internal(location, "Cannot append to a nil list", typeName(value))
+	}
+
 	// Try to set the value at the end of the array
 	if success := value.SetIndex(value.Length(), item); !success {
 		return derp.Internal(location, "Setting value at end of array", typeName(value))

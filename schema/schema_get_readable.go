@@ -9,11 +9,22 @@ import (
 	"github.com/benpate/derp"
 )
 
-// isListPastEnd returns TRUE if the object is a list, and the key reads past its end
+// isListPastEnd returns TRUE if the object is a list, and the key reads past its end.  A nil list
+// has no items, so every index is past its end.
 func isListPastEnd(object any, key string) bool {
 
 	lister, isList := readableObject(object).(ArrayGetter)
-	return isList && isPastEnd(key, lister.Length())
+
+	if !isList {
+		return false
+	}
+
+	// RULE: Length is not called on a nil pointer, which panics
+	if isNil(lister) {
+		return isPastEnd(key, 0)
+	}
+
+	return isPastEnd(key, lister.Length())
 }
 
 // zeroValueAt returns the zero value of the element at the end of a path: "" for a string, 0 for

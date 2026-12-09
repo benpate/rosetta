@@ -12,6 +12,12 @@ func validate_Array[T any](element Array, value T) (T, rewriteList, error) {
 
 	const location = "schema.validate_Array"
 
+	// RULE: A nil value (JSON `null`, or a nil pointer) is a list with no items, so only the length
+	// rules apply to it.  Length is not called on a nil pointer, which panics.
+	if isNil(value) {
+		return value, nil, validate_Array_length(0, element)
+	}
+
 	// Use the ArrayGetterSetter interface to retrieve and update values in this array.
 	getterSetter, isGetterSetter := any(value).(ArrayGetterSetter)
 
@@ -20,7 +26,7 @@ func validate_Array[T any](element Array, value T) (T, rewriteList, error) {
 	}
 
 	// Validate array length
-	if err := validate_Array_length(getterSetter, element); err != nil {
+	if err := validate_Array_length(getterSetter.Length(), element); err != nil {
 		return value, nil, err
 	}
 
@@ -171,10 +177,8 @@ func addressableItem(items Element, indexValue any) (any, func(any) any) {
 	return pointer, restore
 }
 
-// validate_Array_length checks that the length of the array meets the requirements of the schema element.
-func validate_Array_length(getter ArrayGetter, element Array) error {
-
-	length := getter.Length()
+// validate_Array_length checks that a list of this length meets the requirements of the schema element.
+func validate_Array_length(length int, element Array) error {
 
 	// RULE: If the array is required, then it must contain at least one item.
 	if element.Required && length == 0 {
