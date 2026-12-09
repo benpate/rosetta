@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"encoding/json"
 	"maps"
 
 	"github.com/benpate/derp"
@@ -213,6 +214,11 @@ func (element Object) AllProperties() ElementMap {
 /***********************************
  * Marshal / Unmarshal Methods
  ***********************************/
+
+// MarshalJSON implements the json.Marshaler interface
+func (element Object) MarshalJSON() ([]byte, error) {
+	return json.Marshal(element.MarshalMap())
+}
 
 // MarshalMap populates object data into a map[string]any
 func (element Object) MarshalMap() map[string]any {

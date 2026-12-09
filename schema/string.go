@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"encoding/json"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -183,6 +184,11 @@ func (element String) Enumerate() []string {
 /***********************************
  * Marshal / Unmarshal Methods
  ***********************************/
+
+// MarshalJSON implements the json.Marshaler interface
+func (element String) MarshalJSON() ([]byte, error) {
+	return json.Marshal(element.MarshalMap())
+}
 
 // MarshalMap populates object data into a map[string]any
 func (element String) MarshalMap() map[string]any {

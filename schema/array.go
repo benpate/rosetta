@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"encoding/json"
 	"strconv"
 
 	"github.com/benpate/derp"
@@ -178,6 +179,11 @@ func (element Array) Append(value ArraySetter, item any) error {
 /******************************************
  * Marshal / Unmarshal Methods
  ******************************************/
+
+// MarshalJSON implements the json.Marshaler interface
+func (element Array) MarshalJSON() ([]byte, error) {
+	return json.Marshal(element.MarshalMap())
+}
 
 // MarshalMap populates object data into a map[string]any.  A nil Items element is left out.
 func (element Array) MarshalMap() map[string]any {
