@@ -283,6 +283,12 @@ func (schema *Schema) UnmarshalJSON(data []byte) error {
 // UnmarshalMap updates a Schema using a map[string]any
 func (schema *Schema) UnmarshalMap(data map[string]any) error {
 
+	// RULE: A zero Schema marshals to JSON null and to an empty map, so both read back as a zero Schema
+	if len(data) == 0 {
+		*schema = Schema{}
+		return nil
+	}
+
 	schema.ID = convert.String(data["$id"])
 	schema.Comment = convert.String(data["$comment"])
 
