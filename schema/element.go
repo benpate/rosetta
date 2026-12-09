@@ -2,6 +2,7 @@ package schema
 
 import (
 	"encoding/json"
+	"reflect"
 
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
@@ -47,6 +48,9 @@ type WritableElement interface {
 // inheritElement merges the parent element into the child, and returns the merged child.
 func inheritElement(child Element, parent Element) Element {
 
+	// Elements are values.  One built as a pointer is unwrapped here, once.
+	child = unwrapElement(child)
+
 	// RULE: A nil child is an undeclared property, so it is taken from the parent
 	if isNil(child) {
 		return copyInherited(parent)
@@ -71,9 +75,30 @@ func inheritElement(child Element, parent Element) Element {
 	return child
 }
 
+// unwrapElement returns the element a pointer points to, so that every type switch in this package
+// sees a value.  A value, or a nil pointer, is returned as it is, and isNil reads the latter as nil.
+func unwrapElement(element Element) Element {
+
+	reflected := reflect.ValueOf(element)
+
+	if (reflected.Kind() != reflect.Pointer) || reflected.IsNil() {
+		return element
+	}
+
+	// RULE: Every element type satisfies Element by value, so the pointed-to value is one too
+	if value, isElement := reflected.Elem().Interface().(Element); isElement {
+		return value
+	}
+
+	return element
+}
+
 // copyInherited returns an element that a child can take from its parent and merge into later.
 // An Object gets its own Properties map, at every depth. Every other element is returned as it is.
 func copyInherited(element Element) Element {
+
+	// Elements are values.  One built as a pointer is unwrapped here, once.
+	element = unwrapElement(element)
 
 	object, isObject := element.(Object)
 

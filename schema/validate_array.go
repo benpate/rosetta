@@ -151,7 +151,7 @@ func addressableItem(items Element, indexValue any) (any, func(any) any) {
 	identity := func(v any) any { return v }
 
 	// Only composite item schemas need pointer-based access.
-	switch items.(type) {
+	switch unwrapElement(items).(type) {
 	case Object, Array, Any:
 		// proceed
 	default:

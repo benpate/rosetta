@@ -168,7 +168,7 @@ func checkAnyIndex(parentElement Element, object any, head string) error {
 
 	const location = "schema.checkAnyIndex"
 
-	if _, isAny := parentElement.(Any); !isAny {
+	if _, isAny := unwrapElement(parentElement).(Any); !isAny {
 		return nil
 	}
 

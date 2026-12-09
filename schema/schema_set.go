@@ -196,8 +196,9 @@ func setPropertyAs(
 
 	const location = "schema.setPropertyAs"
 
-	// Use the element type to find the correct property setter
-	switch typed := subElement.(type) {
+	// Use the element type to find the correct property setter.  An element built as a pointer is
+	// unwrapped so that the switch sees it.
+	switch typed := unwrapElement(subElement).(type) {
 
 	case Any, Array, Object:
 		return setProperty_Object(element, typed, object, path, head, tail, value)

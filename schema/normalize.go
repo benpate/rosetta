@@ -46,7 +46,7 @@ func (schema Schema) Normalize(value any) ([]string, error) {
 // isSingleValue returns TRUE if the element describes one value, not a map, struct, or list
 func isSingleValue(element Element) bool {
 
-	switch element.(type) {
+	switch unwrapElement(element).(type) {
 
 	case Boolean, Integer, Number, String:
 		return true

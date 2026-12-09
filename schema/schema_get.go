@@ -97,8 +97,9 @@ func getPropertyAs(subElement Element, object any, name string) (any, error) {
 	// A list or map held by value is read through a pointer to a copy
 	object = readableObject(object)
 
-	// Use the element type to find the correct property getter
-	switch typed := subElement.(type) {
+	// Use the element type to find the correct property getter.  An element built as a pointer is
+	// unwrapped so that the switch sees it.
+	switch typed := unwrapElement(subElement).(type) {
 
 	case Any, Array, Object:
 		return getProperty_PointerOnly(object, name)

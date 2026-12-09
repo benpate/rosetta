@@ -63,34 +63,6 @@ func ValidateElementFormats(element Element, path string) error {
 	return nil
 }
 
-// unwrapElement dereferences pointer elements (returning nil for nil pointers) so
-// that ValidateElementFormats only has to handle value types.
-func unwrapElement(element Element) Element {
-
-	switch typed := element.(type) {
-
-	case *String:
-		if typed == nil {
-			return nil
-		}
-		return *typed
-
-	case *Array:
-		if typed == nil {
-			return nil
-		}
-		return *typed
-
-	case *Object:
-		if typed == nil {
-			return nil
-		}
-		return *typed
-	}
-
-	return element
-}
-
 // formatNames extracts the format names from a String element's space-separated
 // format definition, using the same parsing as formatFunctions. Empty tokens are
 // dropped because the runtime skips them harmlessly (an all-empty definition just

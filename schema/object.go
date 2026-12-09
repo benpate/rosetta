@@ -149,7 +149,7 @@ func (element Object) validateOwnRequiredIf(schema Schema, path list.List, globa
 func (element Object) Inherit(parent Element) {
 
 	// RULE: Only an Object can pass properties down to another Object
-	parentObject, isObject := parent.(Object)
+	parentObject, isObject := unwrapElement(parent).(Object)
 
 	if !isObject {
 		return
@@ -192,6 +192,9 @@ func (element Object) AllProperties() ElementMap {
 		if isNil(property) {
 			continue
 		}
+
+		// Elements are values.  One built as a pointer is unwrapped here, once.
+		property = unwrapElement(property)
 
 		if object, ok := property.(Object); ok {
 

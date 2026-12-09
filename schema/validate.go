@@ -61,6 +61,9 @@ func validate(element Element, value any) (any, rewriteList, error) {
 
 	const location = "schema.validate"
 
+	// Elements are values.  One built as a pointer is unwrapped here, once, so the switch sees it.
+	element = unwrapElement(element)
+
 	// Leaf validators report only a changed flag.  It becomes a rewrite record here, where
 	// both the before and after values are in hand.
 
