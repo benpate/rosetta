@@ -3,6 +3,7 @@ package schema_test
 import (
 	"testing"
 
+	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/mapof"
 	"github.com/benpate/rosetta/schema"
 	"github.com/stretchr/testify/require"
@@ -62,4 +63,29 @@ func TestValidateObject_Map_BothPresent(t *testing.T) {
 
 	err := s.Validate(value)
 	require.Nil(t, err)
+}
+
+// TestValidateObject_Map_RequiredAbsentNamesFirstField confirms that a map missing several
+// required keys fails on the first one in sorted order, and names it in the root message
+func TestValidateObject_Map_RequiredAbsentNamesFirstField(t *testing.T) {
+
+	s := schema.New(schema.Object{
+		Properties: schema.ElementMap{
+			"delta":   schema.String{Required: true},
+			"alpha":   schema.String{Required: true},
+			"charlie": schema.String{Required: true},
+			"bravo":   schema.String{},
+		},
+	})
+
+	// Go ranges over a map from a random start, so repeat the call to see more than one order
+	for range 50 {
+		err := s.Validate(mapof.String{})
+		require.True(t, derp.IsValidation(err))
+		require.Equal(t, "alpha: Required property is missing", derp.RootMessage(err))
+	}
+
+	// A present key is skipped, so the next missing one is reported
+	err := s.Validate(mapof.String{"alpha": "here"})
+	require.Equal(t, "charlie: Required property is missing", derp.RootMessage(err))
 }

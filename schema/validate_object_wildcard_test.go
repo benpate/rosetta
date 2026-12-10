@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/mapof"
 	"github.com/stretchr/testify/require"
 )
@@ -264,6 +265,7 @@ func TestValidateObject_Wildcard_RequiredUnreadableValue(t *testing.T) {
 
 	err := s.Validate(&mapof.Any{"list": []any{"a", "b"}})
 	require.NotNil(t, err)
+	require.Equal(t, "list: Required property is missing", derp.RootMessage(err))
 }
 
 // TestValidateObject_Wildcard_TypedMaps confirms that typed maps whose getters a scalar Wildcard

@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"maps"
 	"reflect"
 	"slices"
 
@@ -36,7 +37,10 @@ func validate_Object(element Object, value any) (any, rewriteList, error) {
 	// Validate each property IN THE SCHEMA ELEMENT (not the object)
 	// This allows us to ignore properties that are not covered by the schema,
 	// which facilitates partial updates and multiple, semi-overlapping schemas per object.
-	for key, subElement := range element.Properties {
+	// Sorted names make the first error the same on every run.
+	for _, key := range slices.Sorted(maps.Keys(element.Properties)) {
+
+		subElement := element.Properties[key]
 
 		// RULE: A nil child is an undeclared property, so its value is neither read nor validated
 		if isNil(subElement) {
@@ -53,11 +57,10 @@ func validate_Object(element Object, value any) (any, rewriteList, error) {
 				return nil, nil, derp.Wrap(err, location, "Getting property", key)
 			}
 
-			// For maps, a missing property may not be an error (but required values are still required)
-			// An absent REQUIRED key fails validation with a clear "required" message,
-			// the same outcome as a present-but-empty required value.
+			// RULE: An absent REQUIRED key of a map fails, and the root message names it, because
+			// handlers show the root message of a 422 to the user
 			if subElement.IsRequired() {
-				return nil, nil, derp.Validation("Required property is missing", key)
+				return nil, nil, derp.Validation(key+": Required property is missing", key)
 			}
 
 			// Otherwise, this property is not required, and an empty map value is fine.
@@ -115,7 +118,7 @@ func validate_ObjectWildcard(element Object, value any) (rewriteList, error) {
 		if err != nil {
 
 			if element.Wildcard.IsRequired() {
-				return nil, derp.Validation("Required property is missing", key)
+				return nil, derp.Validation(key+": Required property is missing", key)
 			}
 
 			continue

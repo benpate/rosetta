@@ -2,6 +2,7 @@ package schema
 
 import (
 	"encoding/json"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -114,4 +115,86 @@ func (object *mapStringObject) SetString(name string, value string) bool {
 	}
 	(*object)[name] = value
 	return true
+}
+
+// emptyRequiredSchema has three required strings, so posting all three empty fails on each
+func emptyRequiredSchema() Schema {
+	return New(Object{Properties: ElementMap{
+		"delta":   String{Required: true},
+		"alpha":   String{Required: true},
+		"charlie": String{Required: true},
+	}})
+}
+
+// TestSetURLValues_FirstErrorIsStable confirms that several invalid values fail on the first
+// path in sorted order, on every call
+func TestSetURLValues_FirstErrorIsStable(t *testing.T) {
+
+	s := emptyRequiredSchema()
+	values := url.Values{"delta": {""}, "alpha": {""}, "charlie": {""}}
+
+	// Go ranges over a map from a random start, so repeat the call to see more than one order
+	for range 50 {
+		object := mapof.NewString()
+		err := s.SetURLValues(&object, values)
+		require.True(t, derp.IsValidation(err))
+		require.Equal(t, "alpha: Value is required", derp.RootMessage(err))
+		require.Empty(t, object, "nothing is set before the first path fails")
+	}
+}
+
+// TestSetURLValues_AbsentRequiredIsNotChecked pins that SetURLValues checks only the values it
+// is given, so a caller that needs every required field calls Validate afterward
+func TestSetURLValues_AbsentRequiredIsNotChecked(t *testing.T) {
+
+	s := emptyRequiredSchema()
+	object := mapof.NewString()
+
+	require.NoError(t, s.SetURLValues(&object, url.Values{"charlie": {"here"}}))
+	require.Equal(t, mapof.String{"charlie": "here"}, object)
+
+	err := s.Validate(object)
+	require.Equal(t, "alpha: Required property is missing", derp.RootMessage(err))
+}
+
+// TestSetAll_FirstErrorIsStable confirms that several invalid values fail on the first path in
+// sorted order, on every call
+func TestSetAll_FirstErrorIsStable(t *testing.T) {
+
+	s := emptyRequiredSchema()
+	values := map[string]any{"delta": "", "alpha": "", "charlie": ""}
+
+	for range 50 {
+		object := mapof.NewString()
+		err := s.SetAll(&object, values)
+		require.True(t, derp.IsValidation(err))
+		require.Equal(t, "alpha: Value is required", derp.RootMessage(err))
+	}
+}
+
+// TestSetAll_ParentBeforeChild confirms that a parent path is set before its children, so a
+// child value is not overwritten by its parent's
+func TestSetAll_ParentBeforeChild(t *testing.T) {
+
+	s := New(Object{Properties: ElementMap{
+		"data": Object{Wildcard: String{}},
+	}})
+
+	values := map[string]any{
+		"data.name": "child",
+		"data":      map[string]any{"name": "parent", "other": "kept"},
+	}
+
+	for range 50 {
+		object := mapof.Any{}
+		require.NoError(t, s.SetAll(&object, values))
+
+		name, err := s.Get(&object, "data.name")
+		require.NoError(t, err)
+		require.Equal(t, "child", name)
+
+		other, err := s.Get(&object, "data.other")
+		require.NoError(t, err)
+		require.Equal(t, "kept", other)
+	}
 }

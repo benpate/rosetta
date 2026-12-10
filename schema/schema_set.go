@@ -1,8 +1,10 @@
 package schema
 
 import (
+	"maps"
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/benpate/derp"
@@ -55,14 +57,17 @@ func (schema Schema) Set(object any, path string, value any) error {
 	return SetProperty(schema.Element, object, path, restore(validated))
 }
 
-// SetAll sets every value in the object through Set, stopping at the first error, then
+// SetAll sets every value in the object through Set, in path order, stopping at the first error, then
 // confirms the object's required-if conditions.
 func (schema Schema) SetAll(object any, values map[string]any) error {
 
 	const location = "schema.Schema.SetAll"
 
-	// Set each value in the schema
-	for path, value := range values {
+	// Set each value in the schema.  Sorted paths make the first error the same on every run,
+	// and set a parent ("data") before its children ("data.name").
+	for _, path := range slices.Sorted(maps.Keys(values)) {
+
+		value := values[path]
 
 		// Try to set the value in the object.
 		if err := schema.Set(object, path, value); err != nil {
@@ -84,14 +89,17 @@ func (schema Schema) SetAll(object any, values map[string]any) error {
 	return nil
 }
 
-// SetURLValues sets every form value in the object through Set, stopping at the first error,
+// SetURLValues sets every form value in the object through Set, in path order, stopping at the first error,
 // then confirms the object's required-if conditions.
 func (schema Schema) SetURLValues(object any, values url.Values) error {
 
 	const location = "schema.Schema.SetURLValues"
 
-	// Set each value in the schema
-	for path, value := range values {
+	// Set each value in the schema.  Sorted paths make the first error the same on every run,
+	// and set a parent ("data") before its children ("data.name").
+	for _, path := range slices.Sorted(maps.Keys(values)) {
+
+		value := values[path]
 
 		// Try to set the value in the object
 		if err := schema.Set(object, path, value); err != nil {
