@@ -5,8 +5,6 @@ import (
 	"reflect"
 
 	"github.com/benpate/derp"
-	"github.com/benpate/exp"
-	"github.com/benpate/rosetta/compare"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/list"
@@ -36,51 +34,6 @@ func Wildcard() Schema {
 /******************************************
  * Validation Methods
  ******************************************/
-
-// Match returns TRUE if the provided value (as accessed via this schema) matches
-// the provided expression.  This is useful for server-side data validation.
-func (schema Schema) Match(value any, expression exp.Expression) (bool, error) {
-
-	var resultError error
-
-	evaluatePredicate := func(predicate exp.Predicate) bool {
-
-		fieldValue, err := schema.Get(value, predicate.Field)
-
-		if err != nil {
-			resultError = derp.Wrap(err, "schema.schema.Match", "schema value not found", predicate.Field)
-			return false
-		}
-
-		switch predicate.Operator {
-
-		case exp.OperatorEqual:
-			return compare.Equal(fieldValue, predicate.Value)
-
-		case exp.OperatorGreaterThan:
-			return compare.GreaterThan(fieldValue, predicate.Value)
-
-		case exp.OperatorLessThan:
-			return compare.LessThan(fieldValue, predicate.Value)
-
-		case exp.OperatorNotEqual:
-			return !compare.Equal(fieldValue, predicate.Value)
-
-		case exp.OperatorGreaterOrEqual:
-			return !compare.LessThan(fieldValue, predicate.Value)
-
-		case exp.OperatorLessOrEqual:
-			return !compare.GreaterThan(fieldValue, predicate.Value)
-		}
-
-		return false
-	}
-
-	// Evaluate the predicate
-	result := expression.Match(evaluatePredicate)
-
-	return result, resultError
-}
 
 // Validate checks the provided value against this schema, and returns an error when it does not
 // conform as given.  A rewrite is reported as an error; Normalize applies it instead.

@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/benpate/derp"
@@ -9,13 +10,14 @@ import (
 )
 
 func TestSchema_Match_UnknownOperator(t *testing.T) {
-	// An unrecognized operator never matches, but is not an error
+	// An unrecognized operator is the schema's mistake, so it is an error and never a quiet FALSE
 	schema := New(testStructB_Schema())
 
 	predicate := exp.Predicate{Field: "name", Operator: "not-a-real-operator", Value: "x"}
 	match, err := schema.Match(newTestStructB(), predicate)
 
-	require.NoError(t, err)
+	require.Error(t, err)
+	require.Equal(t, http.StatusInternalServerError, derp.ErrorCode(err))
 	require.False(t, match)
 }
 
