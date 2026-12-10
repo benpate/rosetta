@@ -84,8 +84,9 @@ func (element Array) validateRequiredIfItems(schema Schema, path list.List, glob
 		return derp.Validation("Array must implement LengthGetter interface")
 	}
 
-	// RULE: Array items cannot be nil, or there is nothing to check them against
-	if (length > 0) && (element.Items == nil) {
+	// RULE: Array items cannot be nil, or there is nothing to check them against.
+	// A nil pointer is checked too, because calling its value method would panic.
+	if (length > 0) && isNil(element.Items) {
 		return derp.Internal(location, "Array items cannot be nil", path.String())
 	}
 

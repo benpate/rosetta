@@ -152,3 +152,14 @@ func TestMatch_UndeclaredField(t *testing.T) {
 		require.Equal(t, http.StatusInternalServerError, derp.ErrorCode(err), condition)
 	}
 }
+
+// TestMatch_NilExpression proves that a nil expression is an error, not a panic
+func TestMatch_NilExpression(t *testing.T) {
+
+	schema := New(Object{Properties: ElementMap{"label": String{}}})
+
+	match, err := schema.Match(mapof.Any{"label": "x"}, nil)
+	require.Error(t, err)
+	require.Equal(t, http.StatusInternalServerError, derp.ErrorCode(err))
+	require.False(t, match)
+}

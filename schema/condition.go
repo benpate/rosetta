@@ -30,6 +30,11 @@ var errUnparseableCondition = errors.New(
 // A predicate value that begins with "$" names another field, read from the same value.
 func (schema Schema) Match(value any, expression exp.Expression) (bool, error) {
 
+	// RULE: A nil expression has no Match method to call
+	if (expression == nil) || isNil(expression) {
+		return false, derp.Internal("schema.Schema.Match", "Expression must not be nil")
+	}
+
 	var resultError error
 
 	result := expression.Match(func(predicate exp.Predicate) bool {

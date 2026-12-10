@@ -6,6 +6,7 @@ import (
 
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/mapof"
+	"github.com/benpate/rosetta/sliceof"
 	"github.com/stretchr/testify/require"
 )
 
@@ -118,4 +119,23 @@ func TestRequiredIf_LoadsWhenValid(t *testing.T) {
 func conditionOf(schema Schema, name string) string {
 	element, _ := schema.GetStringElement(name)
 	return element.RequiredIf
+}
+
+// TestRequiredIf_NilPointerItems proves that an Array whose Items is a nil pointer is an error, not a panic
+func TestRequiredIf_NilPointerItems(t *testing.T) {
+
+	var items *String
+
+	schema := New(Object{Properties: ElementMap{
+		"label": String{},
+		"list":  Array{Items: items, RequiredIf: "label is x"},
+	}})
+
+	err := schema.ValidateRequiredIf(mapof.Any{"label": "x", "list": sliceof.Any{"one"}})
+	require.Error(t, err)
+	require.Equal(t, http.StatusInternalServerError, derp.ErrorCode(err))
+
+	// An empty list has no items to check, so it is refused as required, not as a broken schema
+	err = schema.ValidateRequiredIf(mapof.Any{"label": "x", "list": sliceof.Any{}})
+	require.True(t, derp.IsValidation(err))
 }
