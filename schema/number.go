@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 
 	"github.com/benpate/derp"
-	"github.com/benpate/exp"
 	"github.com/benpate/rosetta/compare"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/list"
@@ -13,14 +12,16 @@ import (
 
 // Number represents a number data type within a JSON-Schema.
 type Number struct {
-	Default    null.Float `json:"default"`
-	Minimum    null.Float `json:"minimum"`
-	Maximum    null.Float `json:"maximum"`
-	MultipleOf null.Float `json:"multipleOf"`
-	BitSize    int        `json:"bitSize"`
-	Enum       []float64  `json:"enum"`
-	Required   bool       `json:"required"`
-	RequiredIf string     `json:"required-if"`
+	Default        null.Float `json:"default"`
+	Minimum        null.Float `json:"minimum"`
+	Maximum        null.Float `json:"maximum"`
+	MultipleOf     null.Float `json:"multipleOf"`
+	BitSize        int        `json:"bitSize"`
+	Enum           []float64  `json:"enum"`
+	Required       bool       `json:"required"`
+	RequiredIf     string     `json:"required-if"`
+	ValidIf        string     `json:"valid-if"`
+	ValidIfMessage string     `json:"valid-if-message"`
 }
 
 /***********************************
@@ -87,27 +88,10 @@ func (element Number) Validate(value any) error {
 	return nil
 }
 
-// validateRequiredIf returns an error if the conditional expression is true but the value is empty
+// validateRequiredIf implements the Element interface.  It returns an error if the
+// required-if condition holds but the value is empty.
 func (element Number) validateRequiredIf(schema Schema, path list.List, globalValue any) error {
-
-	const location = "schema.Number.validateRequiredIf"
-
-	if element.RequiredIf != "" {
-		isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
-
-		if err != nil {
-			return derp.Wrap(err, location, "Evaluating condition")
-		}
-
-		if isRequired {
-			if localValue, err := schema.Get(globalValue, path.String()); err != nil {
-				return derp.Wrap(err, location, "Getting value for path", path.String())
-			} else if compare.IsZero(localValue) {
-				return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
-			}
-		}
-	}
-	return nil
+	return validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue)
 }
 
 // GetElement implements the Element interface
@@ -189,6 +173,8 @@ func (element Number) MarshalMap() map[string]any {
 		result["required-if"] = element.RequiredIf
 	}
 
+	marshalValidIf(result, element.ValidIf, element.ValidIfMessage)
+
 	return result
 }
 
@@ -210,7 +196,25 @@ func (element *Number) UnmarshalMap(data map[string]any) error {
 		element.Enum = convert.SliceOfFloat(raw)
 	}
 	element.Required = convert.Bool(data["required"])
-	element.RequiredIf = convert.String(data["required-if"])
+
+	// RULE: A required-if condition must parse, so that a typo fails when the schema loads
+	requiredIf, err := unmarshalCondition(data, "required-if")
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading required-if")
+	}
+
+	element.RequiredIf = requiredIf
+
+	// RULE: A valid-if condition must parse, so that a typo fails when the schema loads
+	validIf, validIfMessage, err := unmarshalValidIf(data)
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading valid-if")
+	}
+
+	element.ValidIf = validIf
+	element.ValidIfMessage = validIfMessage
 
 	return nil
 }

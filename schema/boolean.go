@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 
 	"github.com/benpate/derp"
-	"github.com/benpate/exp"
-	"github.com/benpate/rosetta/compare"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/list"
 	"github.com/benpate/rosetta/null"
@@ -13,9 +11,11 @@ import (
 
 // Boolean represents a boolean data type within a JSON-Schema.
 type Boolean struct {
-	Default    null.Bool `json:"default"`
-	Required   bool      `json:"required"`
-	RequiredIf string    `json:"required-if"`
+	Default        null.Bool `json:"default"`
+	Required       bool      `json:"required"`
+	RequiredIf     string    `json:"required-if"`
+	ValidIf        string    `json:"valid-if"`
+	ValidIfMessage string    `json:"valid-if-message"`
 }
 
 /***********************************
@@ -50,32 +50,10 @@ func (element Boolean) Validate(object any) error {
 	return nil
 }
 
-// validateRequiredIf is a part of the Element interface
-// It returns an error if the conditional expression is true but the value is empty
+// validateRequiredIf implements the Element interface.  It returns an error if the
+// required-if condition holds but the value is empty.
 func (element Boolean) validateRequiredIf(schema Schema, path list.List, globalValue any) error {
-
-	const location = "schema.Boolean.validateRequiredIf"
-
-	if element.RequiredIf != "" {
-
-		isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
-
-		if err != nil {
-			return derp.Wrap(err, location, "Evaluating condition")
-		}
-
-		if isRequired {
-			if localValue, err := schema.Get(globalValue, path.String()); err != nil {
-				return derp.Wrap(err, location, "Getting value for path", path.String())
-			} else if compare.IsZero(localValue) {
-				return derp.Validation(
-					"Field: " + path.String() +
-						" is required based on condition: " + element.RequiredIf,
-				)
-			}
-		}
-	}
-	return nil
+	return validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue)
 }
 
 // GetElement implements the Element interface
@@ -129,19 +107,41 @@ func (element Boolean) MarshalMap() map[string]any {
 		result["required-if"] = element.RequiredIf
 	}
 
+	marshalValidIf(result, element.ValidIf, element.ValidIfMessage)
+
 	return result
 }
 
 // UnmarshalMap tries to populate this object using data from a map[string]any
 func (element *Boolean) UnmarshalMap(data map[string]any) error {
 
+	const location = "schema.Boolean.UnmarshalMap"
+
 	if convert.String(data["type"]) != "boolean" {
-		return derp.Internal("schema.Boolean.UnmarshalMap", "Data is not type 'boolean'")
+		return derp.Internal(location, "Data is not type 'boolean'")
 	}
 
 	element.Default = convert.NullBool(data["default"])
 	element.Required = convert.Bool(data["required"])
-	element.RequiredIf = convert.String(data["required-if"])
+
+	// RULE: A required-if condition must parse, so that a typo fails when the schema loads
+	requiredIf, err := unmarshalCondition(data, "required-if")
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading required-if")
+	}
+
+	element.RequiredIf = requiredIf
+
+	// RULE: A valid-if condition must parse, so that a typo fails when the schema loads
+	validIf, validIfMessage, err := unmarshalValidIf(data)
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading valid-if")
+	}
+
+	element.ValidIf = validIf
+	element.ValidIfMessage = validIfMessage
 
 	return nil
 }

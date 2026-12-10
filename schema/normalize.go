@@ -34,6 +34,11 @@ func Normalize(schema Schema, value any) ([]string, error) {
 		return nil, derp.Wrap(err, location, "Validating `required-if` fields", typeName(value))
 	}
 
+	// Handle conditions that may compare one field with another
+	if err := schema.ValidateValidIf(value); err != nil {
+		return nil, derp.Wrap(err, location, "Validating `valid-if` fields", typeName(value))
+	}
+
 	return rewrites.paths(), nil
 }
 

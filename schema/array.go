@@ -5,18 +5,19 @@ import (
 	"strconv"
 
 	"github.com/benpate/derp"
-	"github.com/benpate/exp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/list"
 )
 
 // Array represents an array data type within a JSON-Schema.
 type Array struct {
-	Items      Element `json:"items"`
-	MinLength  int     `json:"minLength"`
-	MaxLength  int     `json:"maxLength"`
-	Required   bool    `json:"required"`
-	RequiredIf string  `json:"required-if"`
+	Items          Element `json:"items"`
+	MinLength      int     `json:"minLength"`
+	MaxLength      int     `json:"maxLength"`
+	Required       bool    `json:"required"`
+	RequiredIf     string  `json:"required-if"`
+	ValidIf        string  `json:"valid-if"`
+	ValidIfMessage string  `json:"valid-if-message"`
 }
 
 /******************************************
@@ -35,8 +36,8 @@ func (element Array) IsRequired() bool {
 	return element.Required
 }
 
-// validateRequiredIf implements the Element interface
-// It returns an error if the conditional expression is true but the value is empty
+// validateRequiredIf implements the Element interface.  It returns an error if the required-if
+// condition holds but the Array is empty, then checks its items' conditions.
 func (element Array) validateRequiredIf(schema Schema, path list.List, globalValue any) error {
 
 	const location = "schema.Array.validateRequiredIf"
@@ -47,6 +48,29 @@ func (element Array) validateRequiredIf(schema Schema, path list.List, globalVal
 		return nil
 	}
 
+	err := validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue)
+
+	if err != nil {
+		return err
+	}
+
+	// RULE: An Array whose key its map does not hold has no items to check
+	if isMissingKey(schema, globalValue, path) {
+		return nil
+	}
+
+	if err := element.validateRequiredIfItems(schema, path, globalValue); err != nil {
+		return derp.Wrap(err, location, "Validating items", path.String())
+	}
+
+	return nil
+}
+
+// validateRequiredIfItems checks the required-if conditions of every item in the Array
+func (element Array) validateRequiredIfItems(schema Schema, path list.List, globalValue any) error {
+
+	const location = "schema.Array.validateRequiredIfItems"
+
 	// Get the value at this path, which is measured from the schema root
 	localValue, err := schema.Get(globalValue, path.String())
 
@@ -54,38 +78,23 @@ func (element Array) validateRequiredIf(schema Schema, path list.List, globalVal
 		return derp.Wrap(err, location, "Getting value for path", path.String())
 	}
 
-	// Get the length of the value
 	length, isLengthGetter := getLength(localValue)
 
 	if !isLengthGetter {
 		return derp.Validation("Array must implement LengthGetter interface")
 	}
 
-	// If the array is empty, then check for required" conditions
-	if length == 0 {
-		isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
-
-		if err != nil {
-			return derp.Wrap(err, location, "Evaluating condition")
-		}
-
-		if isRequired {
-			return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
-		}
-
-		return nil
+	// RULE: Array items cannot be nil, or there is nothing to check them against
+	if (length > 0) && (element.Items == nil) {
+		return derp.Internal(location, "Array items cannot be nil", path.String())
 	}
 
-	// Otherwise, validate each item in the array
+	// Check each item in the array
 	for index := range length {
 		subPath := path.PushTail(strconv.Itoa(index))
 
-		if element.Items == nil {
-			return derp.Internal(location, "Array items cannot be nil", path.String())
-		}
-
 		if err := element.Items.validateRequiredIf(schema, subPath, globalValue); err != nil {
-			return derp.Wrap(err, "schema.Array.validateRequiredIf", "Validating object at index", index)
+			return derp.Wrap(err, location, "Validating object at index", index)
 		}
 	}
 
@@ -196,6 +205,8 @@ func (element Array) MarshalMap() map[string]any {
 		"required-if": element.RequiredIf,
 	}
 
+	marshalValidIf(result, element.ValidIf, element.ValidIfMessage)
+
 	if !isNil(element.Items) {
 		result["items"] = element.Items.MarshalMap()
 	}
@@ -231,7 +242,25 @@ func (element *Array) UnmarshalMap(data map[string]any) error {
 	element.MinLength = convert.Int(data["minLength"])
 	element.MaxLength = convert.Int(data["maxLength"])
 	element.Required = convert.Bool(data["required"])
-	element.RequiredIf = convert.String(data["required-if"])
+
+	// RULE: A required-if condition must parse, so that a typo fails when the schema loads
+	requiredIf, err := unmarshalCondition(data, "required-if")
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading required-if")
+	}
+
+	element.RequiredIf = requiredIf
+
+	// RULE: A valid-if condition must parse, so that a typo fails when the schema loads
+	validIf, validIfMessage, err := unmarshalValidIf(data)
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading valid-if")
+	}
+
+	element.ValidIf = validIf
+	element.ValidIfMessage = validIfMessage
 
 	return err
 }

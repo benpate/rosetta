@@ -41,13 +41,40 @@ func (m *MyStruct) SetString(path string, value string) bool {
 
 Additional interfaces (`GetPointer`, `SetKey`, `IsMap`, `Keys`, array `Length`/`GetIndex`/`SetIndex`, …) let schema traverse nested objects and arrays.
 
+## Conditions between fields
+
+Every element type takes two conditions, written as one `field operator value` predicate and measured from the schema root. `required-if` makes a field required while its condition holds. `valid-if` refuses a field's value unless its condition holds, with `valid-if-message` as the message a form shows.
+
+```json
+{
+	"type": "object",
+	"properties": {
+		"startDate": {"type": "string", "required": true, "valid-if": "startDate >= 0002-01-01"},
+		"endDate":   {"type": "string", "valid-if": "endDate >= $startDate", "valid-if-message": "End Date cannot be before the Date."}
+	}
+}
+```
+
+Both conditions run through one evaluator, in [condition.go](./condition.go).
+
+- **A value that begins with `$` names another field,** so `endDate >= $startDate` compares two fields. Any other value is a literal.
+- **A literal compared with a number is read as a number,** so `count > 40` compares 7 with 40 and not with `"40"`.
+- **Strings compare as text.** Dates order correctly only when every one is written the same way, as RFC 3339 UTC with a four-digit year is.
+- **The operators are `=`, `!=`, `>`, `>=`, `<`, `<=`, `BEGINS`, `ENDS`, and `CONTAINS`,** with `exp`'s aliases such as `is`, `NE`, and `GTE`. Any other operator stops the schema from loading.
+- **A condition about an absent field does not hold,** for every operator. A key that its map does not hold, or holds as nil, is absent, whether it is the field tested or the `$` field it is compared with. So `adapter is S3` requires nothing when there is no adapter, and `endDate >= $startDate` refuses an end date when there is no start date.
+- **An empty field is not checked by `valid-if`,** so an optional field needs no condition about itself.
+- **A condition that cannot be evaluated is an error, never a pass or a failure.** A field the schema does not declare and two values that cannot be compared answer 500. A condition that does not parse stops the schema from loading, even inside an Object's property; a schema built in Go answers 500 when it is checked.
+- **Conditions run after every field is set,** in `SetAll`, `SetURLValues`, `Validate`, and `Normalize`. An Object's properties are checked in name order, so the same field is always the first one refused.
+- **`Schema.Match` is the same strict evaluator,** for any caller with an `exp.Expression` of its own.
+
 ## What matters here
 
-- **`Schema.Set` VALIDATES and may COERCE the value before storing it — it is not a plain assignment.** Every `Set` runs the element's `validate` step, so a value can be clamped (min/max), truncated (maxLength), rewritten by a format, or rejected with an error. Callers that treat `Set` as a dumb setter can be surprised when the stored value differs from the input or when `Set` returns an error. (`SetAll`/`SetURLValues` additionally run `ValidateRequiredIf` after all values are set.)
+- **`Schema.Set` VALIDATES and may COERCE the value before storing it — it is not a plain assignment.** Every `Set` runs the element's `validate` step, so a value can be clamped (min/max), truncated (maxLength), rewritten by a format, or rejected with an error. Callers that treat `Set` as a dumb setter can be surprised when the stored value differs from the input or when `Set` returns an error. (`SetAll`/`SetURLValues` additionally run `ValidateRequiredIf` and `ValidateValidIf` after all values are set.)
 - **Data structures must implement the Getter/Setter interfaces; schema never discovers fields by reflection.** A type missing the interface for a given path fails the get or set with an error rather than panicking. This is the central design constraint — the interfaces in `interfaces.go` are the contract every carrier type must satisfy.
 - **String formats are registered with `UseFormat`, and the registry FREEZES on first read.** The first validation that looks up a format locks the registry; any `UseFormat` after that is rejected. Register all custom formats during `init`/startup, before validation runs. See [format/](./format/).
 - **The per-element `Validate(any)` methods (`Boolean.Validate`, `Integer.Validate`, `Number.Validate`, `String.Validate`, `Any.Validate`) are intentionally retained.** They look like dead duplicates of the package-level `validate`/`Validate` flow, and they are outside the `Element` interface and only tests call them, but they are kept on purpose — do not prune them as unused.
 - **`required-if` is not supported inside an Array's items.** A condition such as `adapter is S3` is a path measured from the schema root, so it can name a field in a fixed place but never "the `adapter` of the item I am in". An Array with no `required-if` of its own therefore does not visit its items, and a condition written on a field inside them is never evaluated. Use `required-if` on root-level fields and on Objects reached by a fixed path, and check list items in code. Decided by Ben on 2026-12-03 (BUG-005929 S2); `TestRequiredIf_Array_ItemConditionsAreNotEvaluated` pins it. The same holds for an Object's `Wildcard`, whose keys have no fixed path; `TestRequiredIf_Wildcard_IsNotEvaluated` pins it.
+- **`valid-if` follows the same rule.** A condition on a field inside an Array's items or an Object's `Wildcard` is never evaluated.
 - **An Object's own `required-if` refuses only an absent Object**, the same test that `required` applies: a nil value or a nil map fails, and an empty map is present.
 - **A nil list is a list with no items.** JSON `null`, or a nil `*sliceof.Any`, under an Array validates as an empty list does: an optional Array accepts it, and `required` and `minLength` refuse it with the same 422 an empty list gets. `Get` past its end returns the zero value, `Remove` removes nothing, and `Append` answers 500, because there is nowhere to store the item.
 - **A nil element is an undeclared one.** A schema built in Go can contain an `Array{}` with no `Items`, or an `Object` whose `Properties` map stores a nil child. `GetElement` finds nothing at or below a nil element, so `Get`, `Set`, and `Remove` on such a path answer an error. `MarshalMap`, `DefaultValue`, and `AllProperties` leave the nil child out, `Validate` reads nothing at its key, and inheritance takes the parent's definition for it. A list under an `Array` with no `Items` still validates only when it is empty, because nothing describes an item.

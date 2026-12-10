@@ -39,6 +39,11 @@ func Validate(schema Schema, value any) error {
 		return derp.Wrap(err, location, "Validating `required-if` fields", typeName(value))
 	}
 
+	// Handle conditions that may compare one field with another
+	if err := schema.ValidateValidIf(restore(result)); err != nil {
+		return derp.Wrap(err, location, "Validating `valid-if` fields", typeName(value))
+	}
+
 	return nil
 }
 

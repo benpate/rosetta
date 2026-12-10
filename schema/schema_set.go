@@ -75,6 +75,11 @@ func (schema Schema) SetAll(object any, values map[string]any) error {
 		return derp.Wrap(err, location, "Validating values", typeName(object))
 	}
 
+	// Confirm valid-if constraints, which may compare one field with another
+	if err := schema.ValidateValidIf(object); err != nil {
+		return derp.Wrap(err, location, "Validating conditions", typeName(object))
+	}
+
 	// Success!!
 	return nil
 }
@@ -97,6 +102,11 @@ func (schema Schema) SetURLValues(object any, values url.Values) error {
 	// Confirm required-if constraints once all values are set
 	if err := schema.ValidateRequiredIf(object); err != nil {
 		return derp.Wrap(err, location, "Validating values", typeName(object))
+	}
+
+	// Confirm valid-if constraints, which may compare one field with another
+	if err := schema.ValidateValidIf(object); err != nil {
+		return derp.Wrap(err, location, "Validating conditions", typeName(object))
 	}
 
 	// Success!!

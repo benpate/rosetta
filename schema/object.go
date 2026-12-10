@@ -3,19 +3,21 @@ package schema
 import (
 	"encoding/json"
 	"maps"
+	"slices"
 
 	"github.com/benpate/derp"
-	"github.com/benpate/exp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/list"
 )
 
 // Object represents an object data type within a JSON-Schema.
 type Object struct {
-	Properties ElementMap `json:"properties"`
-	Wildcard   Element    `json:"wildcard"`
-	Required   bool       `json:"required"`
-	RequiredIf string     `json:"required-if"`
+	Properties     ElementMap `json:"properties"`
+	Wildcard       Element    `json:"wildcard"`
+	Required       bool       `json:"required"`
+	RequiredIf     string     `json:"required-if"`
+	ValidIf        string     `json:"valid-if"`
+	ValidIfMessage string     `json:"valid-if-message"`
 }
 
 /***********************************
@@ -78,70 +80,37 @@ func (element Object) IsRequired() bool {
 	return element.Required
 }
 
-// validateRequiredIf implements the Element interface
-// It returns an error if the conditional expression is true but the value is empty
+// validateRequiredIf implements the Element interface.  It returns an error if the Object's
+// required-if condition holds but it is absent, then checks its properties' conditions.
 func (element Object) validateRequiredIf(schema Schema, path list.List, globalValue any) error {
 
 	const location = "schema.Object.validateRequiredIf"
 
 	// Check this Object's own condition before its properties' conditions
-	if err := element.validateOwnRequiredIf(schema, path, globalValue); err != nil {
+	err := validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue)
+
+	if err != nil {
 		return err
 	}
 
 	// RULE: A Wildcard's condition is not evaluated, as with an Array's items, because a
 	// condition is a path from the schema root and cannot name "this key"
-	for name, subElement := range element.Properties {
+	for _, name := range slices.Sorted(maps.Keys(element.Properties)) {
 
 		// A nil child is an undeclared property, and has no condition
-		if isNil(subElement) {
+		subElement, exists := element.Properties[name]
+
+		if !exists || (subElement == nil) || isNil(subElement) {
 			continue
 		}
 
 		subPath := path.PushTail(name)
+
 		if err := subElement.validateRequiredIf(schema, subPath, globalValue); err != nil {
 			return derp.Wrap(err, location, "Validating property", subPath.String())
 		}
 	}
 
-	return nil
-}
-
-// validateOwnRequiredIf returns an error if this Object's condition is true but the Object is
-// absent, which is the same test that Required applies
-func (element Object) validateOwnRequiredIf(schema Schema, path list.List, globalValue any) error {
-
-	const location = "schema.Object.validateOwnRequiredIf"
-
-	if element.RequiredIf == "" {
-		return nil
-	}
-
-	// Evaluate the condition against the whole value
-	isRequired, err := schema.Match(globalValue, exp.Parse(element.RequiredIf))
-
-	if err != nil {
-		return derp.Wrap(err, location, "Evaluating condition")
-	}
-
-	if !isRequired {
-		return nil
-	}
-
-	// Find this Object's value, measured from the schema root
-	localValue, err := schema.Get(globalValue, path.String())
-
-	if err != nil {
-		return derp.Wrap(err, location, "Getting value for path", path.String())
-	}
-
-	// RULE: As with Required, only an absent Object is refused, and an empty one is present.
-	// A struct hands back a pointer to its field, so the pointed-to value is what is tested.
-	if isNil(pointedValue(localValue)) {
-		return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
-	}
-
-	// Present and accounted for
 	return nil
 }
 
@@ -262,6 +231,8 @@ func (element Object) MarshalMap() map[string]any {
 		result["required-if"] = element.RequiredIf
 	}
 
+	marshalValidIf(result, element.ValidIf, element.ValidIfMessage)
+
 	return result
 }
 
@@ -279,43 +250,106 @@ func (element *Object) UnmarshalMap(data map[string]any) error {
 		element.Required = required
 	}
 
-	element.RequiredIf = convert.String(data["required-if"])
+	// RULE: A required-if condition must parse, so that a typo fails when the schema loads
+	requiredIf, err := unmarshalCondition(data, "required-if")
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading required-if")
+	}
+
+	element.RequiredIf = requiredIf
+
+	// RULE: A valid-if condition must parse, so that a typo fails when the schema loads
+	validIf, validIfMessage, err := unmarshalValidIf(data)
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading valid-if")
+	}
+
+	element.ValidIf = validIf
+	element.ValidIfMessage = validIfMessage
 
 	// Handle property map
 	if properties, isMap := data["properties"].(map[string]any); isMap {
 
-		element.Properties = make(map[string]Element, len(properties))
+		unmarshalled, err := unmarshalProperties(properties, element.propertyDefaults())
 
-		for key, value := range properties {
-
-			if propertyMap, ok := value.(map[string]any); ok {
-
-				// A required Object makes each property required, unless the property says
-				// otherwise. The default goes into a copy, never into the caller's own map.
-				if _, isStated := propertyMap["required"]; !isStated && element.Required {
-					withDefault := make(map[string]any, len(propertyMap)+1)
-					maps.Copy(withDefault, propertyMap)
-					withDefault["required"] = true
-					propertyMap = withDefault
-				}
-
-				// Errors are intentionally tolerated: a property using an unsupported construct
-				// (e.g. a "$ref" reference this package does not resolve) is skipped so the rest of
-				// the schema still loads, rather than failing the whole document.
-				if propertyObject, err := UnmarshalMap(propertyMap); err == nil {
-					element.Properties[key] = propertyObject
-				}
-			}
+		if err != nil {
+			return derp.Wrap(err, location, "Unmarshalling properties")
 		}
+
+		element.Properties = unmarshalled
 	}
 
 	// Handle other "wildcard" properties. As with properties above, an unsupported wildcard schema
 	// is skipped rather than failing the whole document.
 	if wildcard, ok := data["wildcard"].(map[string]any); ok {
-		if wildcardObject, err := UnmarshalMap(wildcard); err == nil {
+		wildcardObject, err := unmarshalOptional(wildcard)
+
+		if err != nil {
+			return derp.Wrap(err, location, "Unmarshalling wildcard")
+		}
+
+		if wildcardObject != nil {
 			element.Wildcard = wildcardObject
 		}
 	}
 
 	return nil
+}
+
+// propertyDefaults returns the values each property takes unless it states its own: a
+// required Object makes each of its properties required.
+func (element Object) propertyDefaults() map[string]any {
+
+	if element.Required {
+		return map[string]any{"required": true}
+	}
+
+	return nil
+}
+
+// unmarshalProperties reads an Object's property map.  A property that uses an unsupported
+// construct (e.g. a "$ref" this package does not resolve) is skipped, so the rest still loads.
+func unmarshalProperties(properties, defaults map[string]any) (map[string]Element, error) {
+
+	const location = "schema.unmarshalProperties"
+
+	result := make(map[string]Element, len(properties))
+
+	for key, value := range properties {
+
+		propertyMap, isMap := value.(map[string]any)
+
+		if !isMap {
+			continue
+		}
+
+		propertyObject, err := unmarshalOptional(withDefaults(propertyMap, defaults))
+
+		if err != nil {
+			return nil, derp.Wrap(err, location, "Unmarshalling property", key)
+		}
+
+		if propertyObject != nil {
+			result[key] = propertyObject
+		}
+	}
+
+	return result, nil
+}
+
+// withDefaults returns the property map with each default it does not state.  The defaults go
+// into a copy, never into the caller's own map.
+func withDefaults(propertyMap, defaults map[string]any) map[string]any {
+
+	if len(defaults) == 0 {
+		return propertyMap
+	}
+
+	result := make(map[string]any, len(propertyMap)+len(defaults))
+	maps.Copy(result, defaults)
+	maps.Copy(result, propertyMap)
+
+	return result
 }

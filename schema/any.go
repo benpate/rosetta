@@ -5,16 +5,16 @@ import (
 	"reflect"
 
 	"github.com/benpate/derp"
-	"github.com/benpate/exp"
-	"github.com/benpate/rosetta/compare"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/list"
 )
 
 // Any represents a schema that accepts any data type
 type Any struct {
-	Required   bool
-	RequiredIf string
+	Required       bool
+	RequiredIf     string
+	ValidIf        string
+	ValidIfMessage string
 }
 
 // DefaultValue returns the default value for this element
@@ -32,46 +32,10 @@ func (element Any) Validate(_ any) error {
 	return nil
 }
 
-// validateRequiredIf returns an error if the conditional expression is true but the value is empty
-func (element Any) validateRequiredIf(schema Schema, path list.List, value any) error {
-
-	const location = "schema.Any.validateRequiredIf"
-
-	// If RequiredIf is not set, then exit
-	if element.RequiredIf == "" {
-		return nil
-	}
-
-	// Evaluate the RequiredIf expression
-	isRequired, err := schema.Match(value, exp.Parse(element.RequiredIf))
-
-	if err != nil {
-		return derp.Wrap(err, location, "Evaluating condition")
-	}
-
-	// If the expression did not evaluat to TRUE, then exit
-	if !isRequired {
-		return nil
-	}
-
-	// Find the propertyValue in the global object
-	propertyValue, err := schema.Get(value, path.String())
-
-	if err != nil {
-		return derp.Wrap(err, location, "Getting value for path", path.String())
-	}
-
-	// RULE: A struct hands back a pointer to its field, and a pointer that is not nil never
-	// reads as zero. The value it points to is what has to be present.
-	propertyValue = pointedValue(propertyValue)
-
-	// The value is required, but missing, so.. error.
-	if compare.IsZero(propertyValue) {
-		return derp.Validation("Field: " + path.String() + " is required based on condition: " + element.RequiredIf)
-	}
-
-	// The value is required, but present, so.. success.
-	return nil
+// validateRequiredIf implements the Element interface.  It returns an error if the
+// required-if condition holds but the value is empty.
+func (element Any) validateRequiredIf(schema Schema, path list.List, globalValue any) error {
+	return validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue)
 }
 
 // pointedValue returns the value that a pointer points to, and any other value unchanged.
@@ -119,22 +83,46 @@ func (element Any) MarshalJSON() ([]byte, error) {
 // MarshalMap populates the object data into a map[string]any
 func (element Any) MarshalMap() map[string]any {
 
-	return map[string]any{
+	result := map[string]any{
 		"type":        TypeAny,
 		"required":    element.Required,
 		"required-if": element.RequiredIf,
 	}
+
+	marshalValidIf(result, element.ValidIf, element.ValidIfMessage)
+
+	return result
 }
 
 // UnmarshalMap tries to populate this object using data from a map[string]any
 func (element *Any) UnmarshalMap(data map[string]any) error {
 
+	const location = "schema.Any.UnmarshalMap"
+
 	if convert.String(data["type"]) != "any" {
-		return derp.Internal("schema.Any.UnmarshalMap", "Data is not type 'any'")
+		return derp.Internal(location, "Data is not type 'any'")
 	}
 
 	element.Required = convert.Bool(data["required"])
-	element.RequiredIf = convert.String(data["required-if"])
+
+	// RULE: A required-if condition must parse, so that a typo fails when the schema loads
+	requiredIf, err := unmarshalCondition(data, "required-if")
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading required-if")
+	}
+
+	element.RequiredIf = requiredIf
+
+	// RULE: A valid-if condition must parse, so that a typo fails when the schema loads
+	validIf, validIfMessage, err := unmarshalValidIf(data)
+
+	if err != nil {
+		return derp.Wrap(err, location, "Reading valid-if")
+	}
+
+	element.ValidIf = validIf
+	element.ValidIfMessage = validIfMessage
 
 	return nil
 }
