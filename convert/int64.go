@@ -48,6 +48,16 @@ func Int64Default(value any, defaultValue int64) int64 {
 // Known interfaces (Inter, Floater, Stringer) are handled like their corresponding types.
 // All other values return the default value with Ok=false
 func Int64Ok(value any, defaultValue int64) (int64, bool) {
+	return int64Ok(value, defaultValue, 0)
+}
+
+// int64Ok is Int64Ok for a value nested the given number of levels deep.
+func int64Ok(value any, defaultValue int64, depth int) (int64, bool) {
+
+	// RULE: A value nested past maxDepth takes the default, which also stops a slice that holds itself
+	if depth > maxDepth {
+		return defaultValue, false
+	}
 
 	if isMissing(value) {
 		return defaultValue, false
@@ -141,12 +151,13 @@ func Int64Ok(value any, defaultValue int64) (int64, bool) {
 			return defaultValue, false
 		}
 		if len(v) == 1 {
-			return Int64Ok(v[0], defaultValue)
+			return int64Ok(v[0], defaultValue, depth+1)
 		}
-		return Int64Default(v[0], defaultValue), false
+		result, _ := int64Ok(v[0], defaultValue, depth+1)
+		return result, false
 
 	case reflect.Value:
-		return Int64Ok(Interface(v), defaultValue)
+		return int64Ok(Interface(v), defaultValue, depth+1)
 
 	// Use standard interfaces, if available
 	case Int64er:

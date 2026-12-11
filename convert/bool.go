@@ -38,6 +38,16 @@ func BoolDefault(value any, defaultValue bool) bool {
 // Known interfaces (Booler, Inter, Floater, Stringer) are handled like their corresponding types
 // All other values return the default value with Ok=false
 func BoolOk(value any, defaultValue bool) (bool, bool) {
+	return boolOk(value, defaultValue, 0)
+}
+
+// boolOk is BoolOk for a value nested the given number of levels deep.
+func boolOk(value any, defaultValue bool, depth int) (bool, bool) {
+
+	// RULE: A value nested past maxDepth takes the default, which also stops a slice that holds itself
+	if depth > maxDepth {
+		return defaultValue, false
+	}
 
 	if isMissing(value) {
 		return defaultValue, false
@@ -98,12 +108,13 @@ func BoolOk(value any, defaultValue bool) (bool, bool) {
 			return defaultValue, false
 		}
 		if len(v) == 1 {
-			return BoolOk(v[0], defaultValue)
+			return boolOk(v[0], defaultValue, depth+1)
 		}
-		return BoolDefault(v[0], defaultValue), false
+		result, _ := boolOk(v[0], defaultValue, depth+1)
+		return result, false
 
 	case reflect.Value:
-		return BoolOk(Interface(v), defaultValue)
+		return boolOk(Interface(v), defaultValue, depth+1)
 
 	// Use standard interfaces, if available
 	case Booler:

@@ -40,6 +40,16 @@ func StringDefault(value any, defaultValue string) string {
 // Known interfaces (Inter, Floater, Stringer) are handled like their corresponding types.
 // All other values return the default value with Ok=false
 func StringOk(value any, defaultValue string) (string, bool) {
+	return stringOk(value, defaultValue, 0)
+}
+
+// stringOk is StringOk for a value nested the given number of levels deep.
+func stringOk(value any, defaultValue string, depth int) (string, bool) {
+
+	// RULE: A value nested past maxDepth takes the default, which also stops a slice that holds itself
+	if depth > maxDepth {
+		return defaultValue, false
+	}
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
 	if isMissing(value) {
@@ -100,12 +110,13 @@ func StringOk(value any, defaultValue string) (string, bool) {
 			return defaultValue, false
 		}
 		if len(v) == 1 {
-			return StringOk(v[0], defaultValue)
+			return stringOk(v[0], defaultValue, depth+1)
 		}
-		return StringDefault(v[0], defaultValue), false
+		result, _ := stringOk(v[0], defaultValue, depth+1)
+		return result, false
 
 	case reflect.Value:
-		return StringOk(Interface(v), defaultValue)
+		return stringOk(Interface(v), defaultValue, depth+1)
 
 	case Booler:
 		return StringOk(v.Bool(), defaultValue)

@@ -19,6 +19,16 @@ func SliceOfString(value any) []string {
 // It works with any, []any, []string, and string values.
 // It returns TRUE if the conversion was lossless, and FALSE otherwise.
 func SliceOfStringOk(value any) ([]string, bool) {
+	return sliceOfStringOk(value, 0)
+}
+
+// sliceOfStringOk is SliceOfStringOk for a value nested the given number of levels deep.
+func sliceOfStringOk(value any, depth int) ([]string, bool) {
+
+	// RULE: A value nested past maxDepth converts to nothing, which also stops a pointer that leads to itself
+	if depth > maxDepth {
+		return make([]string, 0), false
+	}
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
 	if isNil(value) {
@@ -48,7 +58,7 @@ func SliceOfStringOk(value any) ([]string, bool) {
 		return []string{typed}, true
 
 	case reflect.Value:
-		return SliceOfStringOk(Interface(typed))
+		return sliceOfStringOk(Interface(typed), depth+1)
 
 	case []any:
 		return makeSliceOfString(typed)
@@ -88,7 +98,7 @@ func SliceOfStringOk(value any) ([]string, bool) {
 	}
 
 	// RULE: A list is read item by item below, so a slice type with a String method is never one item
-	if !IsSlice(value) {
+	if readsAsScalar(value, depth) {
 
 		// Known scalar interfaces
 		switch typed := value.(type) {
@@ -121,7 +131,7 @@ func SliceOfStringOk(value any) ([]string, bool) {
 			return make([]string, 0), false
 		}
 
-		return SliceOfStringOk(valueOf.Elem().Interface())
+		return sliceOfStringOk(valueOf.Elem().Interface(), depth+1)
 
 	case reflect.Array, reflect.Slice:
 		length := valueOf.Len()

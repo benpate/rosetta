@@ -40,6 +40,16 @@ func FloatDefault(value any, defaultValue float64) float64 {
 // Known interfaces (Inter, Floater, Stringer) are handled like their corresponding types.
 // All other values return the default value with Ok=false
 func FloatOk(value any, defaultValue float64) (float64, bool) {
+	return floatOk(value, defaultValue, 0)
+}
+
+// floatOk is FloatOk for a value nested the given number of levels deep.
+func floatOk(value any, defaultValue float64, depth int) (float64, bool) {
+
+	// RULE: A value nested past maxDepth takes the default, which also stops a slice that holds itself
+	if depth > maxDepth {
+		return defaultValue, false
+	}
 
 	if isMissing(value) {
 		return defaultValue, false
@@ -105,12 +115,13 @@ func FloatOk(value any, defaultValue float64) (float64, bool) {
 			return defaultValue, false
 		}
 		if len(v) == 1 {
-			return FloatOk(v[0], defaultValue)
+			return floatOk(v[0], defaultValue, depth+1)
 		}
-		return FloatDefault(v[0], defaultValue), false
+		result, _ := floatOk(v[0], defaultValue, depth+1)
+		return result, false
 
 	case reflect.Value:
-		return FloatOk(Interface(v), defaultValue)
+		return floatOk(Interface(v), defaultValue, depth+1)
 
 	// Use standard interfaces, if available
 	case Inter:

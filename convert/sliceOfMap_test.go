@@ -99,3 +99,13 @@ func TestSliceOfMapOk_ReflectedItems(t *testing.T) {
 		}
 	})
 }
+
+// TestSliceOfMapOk_NilGetterItem confirms that a nil item in a []MapOfAnyGetter converts to an empty map
+func TestSliceOfMapOk_NilGetterItem(t *testing.T) {
+
+	input := []MapOfAnyGetter{nil, (*nilMapOfAnyGetter)(nil), nilMapOfAnyGetter{}}
+
+	result, ok := SliceOfMapOk(input)
+	require.Equal(t, []map[string]any{{}, {}, {"a": 7}}, result)
+	require.False(t, ok)
+}

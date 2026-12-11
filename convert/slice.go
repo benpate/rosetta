@@ -7,6 +7,16 @@ import (
 // IsSlice returns TRUE if the value is a slice, an array, a pointer to one, or a
 // SliceOfStringer (Uses Reflection)
 func IsSlice(value any) bool {
+	return isSlice(value, 0)
+}
+
+// isSlice is IsSlice for a value nested the given number of levels deep.
+func isSlice(value any, depth int) bool {
+
+	// RULE: A value nested past maxDepth is not a slice, which also stops a pointer that leads to itself
+	if depth > maxDepth {
+		return false
+	}
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to look inside
 	if isNil(value) {
@@ -38,7 +48,7 @@ func IsSlice(value any) bool {
 			return false
 		}
 
-		return IsSlice(valueOf.Elem().Interface())
+		return isSlice(valueOf.Elem().Interface(), depth+1)
 
 	// Arrays and slices are both valid
 	case reflect.Array, reflect.Slice:
@@ -51,6 +61,16 @@ func IsSlice(value any) bool {
 
 // SliceLength returns the length of any slice
 func SliceLength(value any) int {
+	return sliceLength(value, 0)
+}
+
+// sliceLength is SliceLength for a value nested the given number of levels deep.
+func sliceLength(value any, depth int) int {
+
+	// RULE: A value nested past maxDepth has no length, which also stops a pointer that leads to itself
+	if depth > maxDepth {
+		return 0
+	}
 
 	// NILCHECK: a nil value, or a nil pointer, has no length
 	if isNil(value) {
@@ -83,7 +103,7 @@ func SliceLength(value any) int {
 			return 0
 		}
 
-		return SliceLength(valueOf.Elem().Interface())
+		return sliceLength(valueOf.Elem().Interface(), depth+1)
 
 	case reflect.Array, reflect.Slice:
 		return valueOf.Len()
@@ -103,7 +123,8 @@ func readArrayGetter(getter ArrayGetter) ([]any, bool) {
 		return make([]any, 0), false
 	}
 
-	result := make([]any, 0, length)
+	// RULE: A length too large to allocate panics in make(), so only a bounded capacity is reserved
+	result := make([]any, 0, min(length, maxPreallocate))
 
 	for index := range length {
 

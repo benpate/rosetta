@@ -20,6 +20,16 @@ func SliceOfFloat(value any) []float64 {
 // It works with any, []any, []float64, and float64 values.
 // It returns TRUE if the conversion was lossless, and FALSE otherwise.
 func SliceOfFloatOk(value any) ([]float64, bool) {
+	return sliceOfFloatOk(value, 0)
+}
+
+// sliceOfFloatOk is SliceOfFloatOk for a value nested the given number of levels deep.
+func sliceOfFloatOk(value any, depth int) ([]float64, bool) {
+
+	// RULE: A value nested past maxDepth converts to nothing, which also stops a pointer that leads to itself
+	if depth > maxDepth {
+		return make([]float64, 0), false
+	}
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
 	if isNil(value) {
@@ -45,7 +55,7 @@ func SliceOfFloatOk(value any) ([]float64, bool) {
 		return makeSliceOfFloatOk(split)
 
 	case reflect.Value:
-		return SliceOfFloatOk(Interface(typed))
+		return sliceOfFloatOk(Interface(typed), depth+1)
 
 	case []any:
 		return makeSliceOfFloatOk(typed)
@@ -76,7 +86,7 @@ func SliceOfFloatOk(value any) ([]float64, bool) {
 	}
 
 	// RULE: A list is read item by item below, so a slice type with a String method is never one item
-	if !IsSlice(value) {
+	if readsAsScalar(value, depth) {
 
 		// Known scalar interfaces
 		switch typed := value.(type) {
@@ -110,7 +120,7 @@ func SliceOfFloatOk(value any) ([]float64, bool) {
 			return make([]float64, 0), false
 		}
 
-		return SliceOfFloatOk(valueOf.Elem().Interface())
+		return sliceOfFloatOk(valueOf.Elem().Interface(), depth+1)
 
 	case reflect.Array, reflect.Slice:
 		length := valueOf.Len()

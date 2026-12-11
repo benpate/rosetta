@@ -5,6 +5,16 @@ import "reflect"
 // IsMap returns TRUE if the value is a map, a pointer to one, or a MapOfAnyGetter
 // (Uses Reflection)
 func IsMap(value any) bool {
+	return isMap(value, 0)
+}
+
+// isMap is IsMap for a value nested the given number of levels deep.
+func isMap(value any, depth int) bool {
+
+	// RULE: A value nested past maxDepth is not a map, which also stops a pointer that leads to itself
+	if depth > maxDepth {
+		return false
+	}
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to look inside
 	if isNil(value) {
@@ -30,7 +40,7 @@ func IsMap(value any) bool {
 			return false
 		}
 
-		return IsMap(valueOf.Elem().Interface())
+		return isMap(valueOf.Elem().Interface(), depth+1)
 
 	// Maps are valid
 	case reflect.Map:

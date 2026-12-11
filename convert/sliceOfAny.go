@@ -17,6 +17,16 @@ func SliceOfAny(value any) []any {
 // It works with any, []any, []string, []int, []float64, string, int, and float64 values.
 // It returns TRUE if the conversion was successful, and FALSE otherwise.
 func SliceOfAnyOk(value any) ([]any, bool) {
+	return sliceOfAnyOk(value, 0)
+}
+
+// sliceOfAnyOk is SliceOfAnyOk for a value nested the given number of levels deep.
+func sliceOfAnyOk(value any, depth int) ([]any, bool) {
+
+	// RULE: A value nested past maxDepth converts to nothing, which also stops a pointer that leads to itself
+	if depth > maxDepth {
+		return make([]any, 0), false
+	}
 
 	// NILCHECK: a nil value, or a nil pointer, holds nothing to convert
 	if isNil(value) {
@@ -42,7 +52,7 @@ func SliceOfAnyOk(value any) ([]any, bool) {
 		return []any{typed}, true
 
 	case reflect.Value:
-		return SliceOfAnyOk(Interface(typed))
+		return sliceOfAnyOk(Interface(typed), depth+1)
 
 	case []any:
 		return typed, true
@@ -82,7 +92,7 @@ func SliceOfAnyOk(value any) ([]any, bool) {
 	}
 
 	// RULE: A list is read item by item below, so a slice type with a String method is never one item
-	if !IsSlice(value) {
+	if readsAsScalar(value, depth) {
 
 		// Known scalar interfaces
 		switch typed := value.(type) {
@@ -115,7 +125,7 @@ func SliceOfAnyOk(value any) ([]any, bool) {
 			return make([]any, 0), false
 		}
 
-		return SliceOfAnyOk(valueOf.Elem().Interface())
+		return sliceOfAnyOk(valueOf.Elem().Interface(), depth+1)
 
 	case reflect.Array, reflect.Slice:
 		length := valueOf.Len()
@@ -142,4 +152,16 @@ func makeSliceOfAnyOk[T any](value []T) ([]any, bool) {
 		result[index] = v
 	}
 	return result, true
+}
+
+// readsAsScalar returns TRUE if the value has a scalar getter and is not a list. It asks isSlice
+// only for a getter, so a chain of plain pointers is walked once rather than once per level.
+func readsAsScalar(value any, depth int) bool {
+
+	switch value.(type) {
+	case Floater, Hexer, Inter, Int64er, Stringer:
+		return !isSlice(value, depth)
+	}
+
+	return false
 }

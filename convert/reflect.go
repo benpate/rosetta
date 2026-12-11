@@ -28,22 +28,33 @@ func ReflectType(value any) reflect.Type {
 	return reflect.TypeOf(value)
 }
 
-// Interface returns the value of a reflect.Value.
-// If the value is not already a reflect.Value, then it is returned as-is.
+// Interface returns the value of a reflect.Value, unwrapping one that holds another, or nil if it
+// cannot be read. If the value is not a reflect.Value, then it is returned as-is.
 func Interface(value any) any {
 
-	// Safe handling of reflection values
-	if valueOf, ok := value.(reflect.Value); ok {
+	// RULE: A reflect.Value that holds itself is unwrapped no more than maxDepth times
+	for range maxDepth {
+
+		valueOf, ok := value.(reflect.Value)
+
+		// Otherwise, just return the value
+		if !ok {
+			return value
+		}
 
 		if valueOf.Kind() == reflect.Invalid {
 			return nil
 		}
 
-		return valueOf.Interface()
+		// RULE: A value read from an unexported struct field panics in Interface(), so it reads as nil
+		if !valueOf.CanInterface() {
+			return nil
+		}
+
+		value = valueOf.Interface()
 	}
 
-	// Otherwise, just return the value
-	return value
+	return nil
 }
 
 // isNil returns TRUE if the value is nil or a nil pointer, which has no receiver
@@ -79,20 +90,36 @@ func isMissing(value any) bool {
 // BaseTypeOK attempts to convert a value into a base type (bool, int, float, string, slice, map).
 // The boolean result value returns TRUE if successful.  FALSE otherwise
 func BaseTypeOK(value any) (any, bool) {
+	return baseTypeOk(ReflectValue(value), 0)
+}
 
-	reflectValue := ReflectValue(value)
+// baseTypeOk is BaseTypeOK for a value nested the given number of levels deep.
+func baseTypeOk(reflectValue reflect.Value, depth int) (any, bool) {
 
-	// Unwrap a value held as `any` or behind a pointer.  A nil one holds no base type.
-	for (reflectValue.Kind() == reflect.Interface) || (reflectValue.Kind() == reflect.Pointer) {
+	// RULE: A value nested past maxDepth has no base type, which also stops one that holds itself
+	if depth > maxDepth {
+		return nil, false
+	}
+
+	switch reflectValue.Kind() {
+
+	// Unwrap a value held as `any`, which adds no level.  A nil one holds no base type.
+	case reflect.Interface:
 
 		if reflectValue.IsNil() {
 			return nil, false
 		}
 
-		reflectValue = reflectValue.Elem()
-	}
+		return baseTypeOk(reflectValue.Elem(), depth)
 
-	switch reflectValue.Kind() {
+	// Unwrap a value behind a pointer, which is one level down.  A nil one holds no base type.
+	case reflect.Pointer:
+
+		if reflectValue.IsNil() {
+			return nil, false
+		}
+
+		return baseTypeOk(reflectValue.Elem(), depth+1)
 
 	case reflect.Bool:
 		return reflectValue.Bool(), true
@@ -124,7 +151,7 @@ func BaseTypeOK(value any) (any, bool) {
 	case reflect.Slice, reflect.Array:
 		result := make([]any, reflectValue.Len())
 		for i := 0; i < reflectValue.Len(); i++ {
-			if value, ok := BaseTypeOK(reflectValue.Index(i)); ok {
+			if value, ok := baseTypeOk(reflectValue.Index(i), depth+1); ok {
 				result[i] = value
 			} else {
 				return nil, false
@@ -147,7 +174,7 @@ func BaseTypeOK(value any) (any, bool) {
 				return nil, false
 			}
 
-			if value, ok := BaseTypeOK(reflectValue.MapIndex(key)); ok {
+			if value, ok := baseTypeOk(reflectValue.MapIndex(key), depth+1); ok {
 				result[keyName] = value
 			} else {
 				return nil, false
