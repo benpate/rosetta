@@ -1,6 +1,6 @@
 # rosetta — Notes for AI Agents
 
-Rosetta is a collection of data-manipulation packages (conversion, comparison, schema validation, typed maps/slices, template helpers) shared across the benpate/EmissarySocial ecosystem. See [README.md](README.md) for the package roster. Five packages have their own notes: [channel](channel/AGENTS.md), [convert](convert/AGENTS.md), [deep](deep/AGENTS.md), [iterator](iterator/AGENTS.md), and [null](null/AGENTS.md).
+Rosetta is a collection of data-manipulation packages (conversion, comparison, schema validation, typed maps/slices, template helpers) shared across the benpate/EmissarySocial ecosystem. See [README.md](README.md) for the package roster. Four packages have their own notes: [channel](channel/AGENTS.md), [convert](convert/AGENTS.md), [deep](deep/AGENTS.md), and [null](null/AGENTS.md).
 
 A recurring defect pattern in this repo: two implementations of one contract drifting apart (sibling groupers, sibling map types, two slice-growth routines). When you change one implementation of a shared contract, diff its siblings and keep them in agreement. And when adding fuzz targets, prefer differential tests against a stdlib oracle over "assert no panic", and bound any input that drives allocation.
 
@@ -141,7 +141,7 @@ See [null/AGENTS.md](null/AGENTS.md) for this package's rules (IsZero vs IsNull,
 
 ## channel
 
-See [channel/AGENTS.md](channel/AGENTS.md) for the nil-argument contract and the `recover` in every goroutine, and [iterator/AGENTS.md](iterator/AGENTS.md), which keeps copies of the same helpers.
+See [channel/AGENTS.md](channel/AGENTS.md) for the nil-argument contract and the `recover` in every goroutine.
 
 - **The package has open, structural defects — do not build new code on it without accepting them.** `Closed()` receives from the channel in its select, so it reports "closed" whenever a value is merely waiting and DISCARDS that value; Go offers no non-destructive closed test, so this cannot be fixed in general. Every producer (`Map`, `Pipe`, `Filter`, ...) sends without a cancellation select, so abandoned pipelines leak goroutines; even `PipeWithCancel` leaks, because its `output <- item` send is unguarded and cancellation never reaches upstream stages.
 

@@ -6,6 +6,6 @@
 // composes a single pass rather than building intermediate slices, and stopping
 // early stops the whole chain.
 //
-// This is the modern counterpart to the iterator package, which adapts the
+// This is the modern counterpart to the iterator package, which defines the
 // older cursor-style interface. New code should start here.
 package ranges
