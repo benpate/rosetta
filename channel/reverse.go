@@ -1,13 +1,21 @@
 package channel
 
-// Reverse reads an entire channel into a stack, then writes it back out in reverse order
-// Since it keeps the entire channel in memory, it should not be used for unbounded data sets
+// Reverse reads an entire channel into memory and writes it back out in reverse order, so it suits only
+// bounded data sets. A nil input returns a closed channel.
 func Reverse[T any](input <-chan T) <-chan T {
+
+	const location = "channel.Reverse"
+
+	// RULE: A nil input never closes, so its reader would wait forever
+	if input == nil {
+		return closedChannel[T]()
+	}
 
 	result := make(chan T)
 
 	go func() {
 
+		defer recoverPanic(location)
 		defer close(result)
 
 		// This is a stack that we'll read in reverse order

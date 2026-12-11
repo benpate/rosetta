@@ -226,3 +226,14 @@ func TestLimit_DoneAlreadyClosed(t *testing.T) {
 	_, isOpen := <-in
 	require.False(t, isOpen)
 }
+
+// TestLimit_NilInput confirms that a nil input returns a closed channel and closes "done"
+func TestLimit_NilInput(t *testing.T) {
+
+	done := make(Done)
+
+	require.Equal(t, []int{}, Slice(Limit[int](3, nil, done)))
+
+	_, isOpen := <-done
+	require.False(t, isOpen)
+}

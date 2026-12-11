@@ -16,6 +16,21 @@ func TestSlice_Empty(t *testing.T) {
 	require.Equal(t, []int{}, result)
 }
 
+// TestSlice_NilChannel confirms that a nil channel returns an empty slice instead of waiting forever
+func TestSlice_NilChannel(t *testing.T) {
+	require.Equal(t, []int{}, Slice[int](nil))
+}
+
+// TestFromSlice_Nil confirms that a nil slice returns a closed channel
+func TestFromSlice_Nil(t *testing.T) {
+	require.Equal(t, []int{}, Slice(FromSlice[int](nil)))
+}
+
+// TestReverse_NilInput confirms that a nil input returns a closed channel
+func TestReverse_NilInput(t *testing.T) {
+	require.Equal(t, []int{}, Slice(Reverse[int](nil)))
+}
+
 func TestFromSlice(t *testing.T) {
 
 	collected := make([]int, 0)

@@ -4,12 +4,21 @@ package channel
 // When it stops, Limit closes the "done" channel, unless it is nil or already closed.
 func Limit[T any](maximum int, input <-chan T, done chan<- struct{}) <-chan T {
 
+	const location = "channel.Limit"
+
+	// RULE: A nil input never closes, so Limit stops at once
+	if input == nil {
+		closeQuietly(done)
+		return closedChannel[T]()
+	}
+
 	result := make(chan T)
 
 	go func() {
 
+		defer recoverPanic(location)
 		defer close(result)
-		defer closeDone(done)
+		defer closeQuietly(done)
 
 		if maximum <= 0 {
 			return
@@ -28,20 +37,4 @@ func Limit[T any](maximum int, input <-chan T, done chan<- struct{}) <-chan T {
 	}()
 
 	return result
-}
-
-// closeDone closes a "done" channel, and does nothing for one that is nil or already closed.
-func closeDone(done chan<- struct{}) {
-
-	if done == nil {
-		return
-	}
-
-	// RULE: Closing a channel twice panics, and a panic in this goroutine would end the
-	// program. A "done" that another Limit or the caller closed first is left as it is.
-	defer func() {
-		_ = recover()
-	}()
-
-	close(done)
 }
