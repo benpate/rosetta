@@ -1,5 +1,11 @@
 package slice
 
+import (
+	"reflect"
+
+	"github.com/benpate/rosetta/compare"
+)
+
 // Grouper reports group boundaries within a slice that is already sorted by a named string field.
 type Grouper[T stringOKGetter] struct {
 	slice []T
@@ -25,9 +31,7 @@ func (grouper Grouper[T]) IsHeader(index int) bool {
 		return false
 	}
 
-	currentValue, _ := grouper.slice[index].GetStringOK(grouper.field)
-	previousValue, _ := grouper.slice[index-1].GetStringOK(grouper.field)
-	return currentValue != previousValue
+	return grouper.fieldValue(index) != grouper.fieldValue(index-1)
 }
 
 // IsFooter returns TRUE if the element at index ends a group (its field differs from the next element).
@@ -41,7 +45,31 @@ func (grouper Grouper[T]) IsFooter(index int) bool {
 		return true
 	}
 
-	currentValue, _ := grouper.slice[index].GetStringOK(grouper.field)
-	nextValue, _ := grouper.slice[index+1].GetStringOK(grouper.field)
-	return currentValue != nextValue
+	return grouper.fieldValue(index) != grouper.fieldValue(index+1)
+}
+
+// fieldValue returns the grouped field of the item at the index, reading a nil item as empty.
+func (grouper Grouper[T]) fieldValue(index int) string {
+
+	item := grouper.slice[index]
+
+	// RULE: A nil pointer or interface has no receiver to call GetStringOK on
+	if isNilItem(item) {
+		return ""
+	}
+
+	value, _ := item.GetStringOK(grouper.field)
+	return value
+}
+
+// isNilItem returns TRUE if the item is a nil pointer or a nil interface.
+func isNilItem[T any](item T) bool {
+
+	// Only these kinds are boxed, because boxing them never allocates
+	switch reflect.TypeFor[T]().Kind() {
+	case reflect.Pointer, reflect.Interface:
+		return compare.IsNil(any(item))
+	}
+
+	return false
 }

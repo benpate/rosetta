@@ -1,5 +1,7 @@
 package slice
 
+import "github.com/benpate/rosetta/internal/equal"
+
 // Equal returns true if the two slices are identical, having the same items in the same order, with no alterations.
 func Equal[T comparable](value1 []T, value2 []T) bool {
 
@@ -8,9 +10,12 @@ func Equal[T comparable](value1 []T, value2 []T) bool {
 		return false
 	}
 
+	// RULE: Values that == cannot compare, such as two slices in interfaces, are compared by contents
+	comparer := equal.For[T]()
+
 	// Items at each index must be identical
 	for index := range value1 {
-		if value1[index] != value2[index] {
+		if !comparer.Equal(value1[index], value2[index]) {
 			return false
 		}
 	}

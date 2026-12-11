@@ -1,16 +1,13 @@
 package slice
 
+import "github.com/benpate/rosetta/internal/equal"
+
 // Contains scans a slice for a matching value, and
 // returns TRUE if the value is found.
 func Contains[T comparable](slice []T, value T) bool {
 
-	for _, item := range slice {
-		if item == value {
-			return true
-		}
-	}
-
-	return false
+	// RULE: Values that == cannot compare, such as two slices in interfaces, are compared by contents
+	return equal.Index(slice, value) >= 0
 }
 
 // NotContains returns TRUE if the value DOES NOT exist in the slice

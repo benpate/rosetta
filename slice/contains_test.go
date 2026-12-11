@@ -65,3 +65,27 @@ func TestNotContains(t *testing.T) {
 		}
 	}
 }
+
+// containsSink keeps the benchmarks' results alive against the optimizer
+var containsSink bool
+
+// containsStrings and containsInterfaces are the benchmarks' inputs, built once outside the loop
+var (
+	containsStrings        = []string{"alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"}
+	containsInterfaces     = []any{"alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"}
+	containsNeedle     any = "hotel"
+)
+
+// BenchmarkContains_String measures Contains on a slice of strings, whose == can never panic.
+func BenchmarkContains_String(b *testing.B) {
+	for b.Loop() {
+		containsSink = Contains(containsStrings, "hotel")
+	}
+}
+
+// BenchmarkContains_Any measures Contains on a slice of interfaces, whose == can panic.
+func BenchmarkContains_Any(b *testing.B) {
+	for b.Loop() {
+		containsSink = Contains(containsInterfaces, containsNeedle)
+	}
+}
