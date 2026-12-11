@@ -37,10 +37,9 @@ func CloneWith[T any](original T, counter Counter) (T, error) {
 
 	const location = "deep.CloneWith"
 
-	var zero T
-
 	// RULE: A Cloner must pass on the Counter it was given, one level deeper
 	if err := counter.validate(location); err != nil {
+		var zero T
 		return zero, err
 	}
 
