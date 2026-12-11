@@ -3,6 +3,7 @@ package translate
 import (
 	"bytes"
 	"fmt"
+	"reflect"
 	"text/template"
 
 	"github.com/benpate/derp"
@@ -52,47 +53,101 @@ func upscale(value any) any {
 
 // copyValue returns a deep copy of a rule's constant value, so that no output object ever
 // shares a map or a list with the rule, which every caller reuses
-func copyValue(value any) any {
+func copyValue(value any) (any, error) {
+
+	const location = "rosetta.translate.copyValue"
+
+	result, ok := copyValueAt(value, 0)
+
+	if !ok {
+		return nil, derp.Internal(location, "Value is nested too deeply to copy", fmt.Sprintf("%T", value))
+	}
+
+	return result, nil
+}
+
+// copyValueAt copies a value at one level of nesting, and returns FALSE past maxCopyDepth
+func copyValueAt(value any, depth int) (any, bool) {
+
+	// RULE: A constant that contains itself would recurse forever, and a stack overflow cannot
+	// be recovered, so the copy stops at the same limit as the path rule
+	if depth > maxCopyDepth {
+		return nil, false
+	}
 
 	switch typed := value.(type) {
 
 	case mapof.Any:
-		return mapof.Any(copyMap(typed))
+		result, ok := copyMap(typed, depth)
+		return mapof.Any(result), ok
 
 	case map[string]any:
-		return copyMap(typed)
+		return copyMap(typed, depth)
 
 	case sliceof.Any:
-		return sliceof.Any(copySlice(typed))
+		result, ok := copySlice(typed, depth)
+		return sliceof.Any(result), ok
 
 	case []any:
-		return copySlice(typed)
+		return copySlice(typed, depth)
 	}
 
 	// Scalars are copied by value already
-	return value
+	return value, true
 }
 
-// copyMap returns a deep copy of a map
-func copyMap(value map[string]any) map[string]any {
+// copyMap returns a deep copy of a map, and FALSE if any value is nested too deeply
+func copyMap(value map[string]any, depth int) (map[string]any, bool) {
 
 	result := make(map[string]any, len(value))
 
 	for key, item := range value {
-		result[key] = copyValue(item)
+
+		duplicate, ok := copyValueAt(item, depth+1)
+
+		if !ok {
+			return nil, false
+		}
+
+		result[key] = duplicate
 	}
 
-	return result
+	return result, true
 }
 
-// copySlice returns a deep copy of a slice
-func copySlice(value []any) []any {
+// copySlice returns a deep copy of a slice, and FALSE if any item is nested too deeply
+func copySlice(value []any, depth int) ([]any, bool) {
 
 	result := make([]any, len(value))
 
 	for index, item := range value {
-		result[index] = copyValue(item)
+
+		duplicate, ok := copyValueAt(item, depth+1)
+
+		if !ok {
+			return nil, false
+		}
+
+		result[index] = duplicate
 	}
 
-	return result
+	return result, true
+}
+
+// isNil returns TRUE for a nil value, and for a nil pointer, slice, map, channel, or function
+// held in an interface
+func isNil(value any) bool {
+
+	if value == nil {
+		return true
+	}
+
+	// RULE: IsNil panics on a kind that cannot be nil, so only those kinds are asked
+	switch reflect.TypeOf(value).Kind() {
+	case reflect.Pointer, reflect.Slice, reflect.Map, reflect.Chan, reflect.Func:
+		return reflect.ValueOf(value).IsNil()
+	}
+
+	// Every other kind always holds a value
+	return false
 }

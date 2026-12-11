@@ -2,6 +2,7 @@ package translate
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
@@ -41,6 +42,12 @@ func (runner pathRunner) Execute(sourceSchema schema.Schema, sourceObject any, t
 
 	// A source that holds nil is written as a missing one is.  deepcopy refuses to copy nil.
 	if (err == nil) && (sourceValue != nil) {
+
+		// RULE: deepcopy has no depth limit, so a value that contains itself would overflow the
+		// stack, which no recover catches.  It is refused before the copy instead.
+		if isTooDeep(reflect.ValueOf(sourceValue), 0) {
+			return derp.Internal(location, "Value is nested too deeply to copy", runner.Path, fmt.Sprintf("%T", sourceValue))
+		}
 
 		// Make a deep copy of the source (to prevent pointer shenanigans). This moves to
 		// rosetta/deep once it can copy pointers and structs; see AGENTS.md.

@@ -113,7 +113,10 @@ func TestCopyValue(t *testing.T) {
 		"number":  1,
 	}
 
-	result := copyValue(original).(mapof.Any)
+	copied, err := copyValue(original)
+	require.NoError(t, err)
+
+	result := copied.(mapof.Any)
 	require.Equal(t, original, result)
 
 	result["plain"].(map[string]any)["a"] = "changed"
@@ -128,6 +131,31 @@ func TestCopyValue(t *testing.T) {
 		"number":  1,
 	}, original)
 
-	require.Equal(t, "text", copyValue("text"))
-	require.Nil(t, copyValue(nil))
+	text, err := copyValue("text")
+	require.NoError(t, err)
+	require.Equal(t, "text", text)
+
+	empty, err := copyValue(nil)
+	require.NoError(t, err)
+	require.Nil(t, empty)
+}
+
+// TestCopyValue_ContainsItself confirms that a constant that contains itself is refused with an
+// error, and that the value and append rules return it instead of overflowing the stack
+func TestCopyValue_ContainsItself(t *testing.T) {
+
+	selfMap := mapof.Any{}
+	selfMap["self"] = selfMap
+
+	_, err := copyValue(selfMap)
+	require.Error(t, err)
+
+	s := schema.New(schema.Object{Properties: schema.ElementMap{
+		"a":    schema.Any{},
+		"list": schema.Array{Items: schema.Any{}},
+	}})
+
+	target := mapof.Any{"list": sliceof.Any{}}
+	require.Error(t, Value(selfMap, "a").Execute(s, nil, s, &target))
+	require.Error(t, Append(selfMap, "list").Execute(s, nil, s, &target))
 }

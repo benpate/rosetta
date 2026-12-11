@@ -29,7 +29,11 @@ func newValueRunner(value any, target string) valueRunner {
 func (runner valueRunner) Execute(_ schema.Schema, _ any, targetSchema schema.Schema, targteObject any) error {
 
 	// Write a copy, because this rule is shared by every caller
-	value := copyValue(runner.Value)
+	value, err := copyValue(runner.Value)
+
+	if err != nil {
+		return derp.Wrap(err, "rosetta.translate.valueRunner.Execute", "Copying value", runner.Target)
+	}
 
 	if err := targetSchema.Set(targteObject, runner.Target, value); err != nil {
 		return derp.Wrap(err, "rosetta.translate.valueRunner.Set", "Unable to set value in target", runner.Target)
