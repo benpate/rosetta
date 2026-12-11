@@ -2,6 +2,8 @@ package sliceof
 
 import (
 	"strconv"
+
+	"github.com/benpate/rosetta/compare"
 )
 
 // sliceIndex returns the index and TRUE if it is non-negative and below every provided
@@ -40,4 +42,23 @@ func growSlice[T any, S ~[]T](value *S, length int) {
 		var item T
 		*value = append(*value, item)
 	}
+}
+
+// groupFieldValue returns the named field of a grouped item, and FALSE if the item has no
+// GetStringOK method. A nil item reads as an empty field.
+func groupFieldValue(item any, field string) (string, bool) {
+
+	getter, isGetter := item.(stringOKGetter)
+
+	if !isGetter {
+		return "", false
+	}
+
+	// RULE: A nil pointer has no receiver to call GetStringOK on
+	if compare.IsNil(item) {
+		return "", true
+	}
+
+	value, _ := getter.GetStringOK(field)
+	return value, true
 }

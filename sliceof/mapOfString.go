@@ -119,6 +119,12 @@ func (x MapOfString) Reverse() MapOfString {
 
 // Contains returns TRUE if the "match" function returns TRUE for any element in the slice
 func (x MapOfString) Contains(match func(mapof.String) bool) bool {
+
+	// RULE: A nil predicate matches nothing
+	if match == nil {
+		return false
+	}
+
 	for _, value := range x {
 		if match(value) {
 			return true
@@ -135,6 +141,12 @@ func (x MapOfString) Range() iter.Seq2[int, mapof.String] {
 
 // Append adds one or more elements to the end of the slice
 func (x *MapOfString) Append(values ...mapof.String) {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return
+	}
+
 	*x = append(*x, values...)
 }
 
@@ -186,6 +198,11 @@ func (x MapOfString) GetAnyOK(key string) (any, bool) {
 // GetPointer returns a pointer to the element at the key index, growing the slice as needed (implements schema PointerGetter).
 func (x *MapOfString) GetPointer(name string) (any, bool) {
 
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return nil, false
+	}
+
 	// Get a valid index for the slice
 	if index, ok := sliceStringIndex(name); ok {
 		growSlice(x, index)
@@ -213,6 +230,11 @@ func (x *MapOfString) GetPointer(name string) (any, bool) {
 // SetIndex stores the value at the index, growing the slice to fit if necessary.
 func (s *MapOfString) SetIndex(index int, value any) bool {
 
+	// RULE: A nil receiver has no slice to change
+	if s == nil {
+		return false
+	}
+
 	// RULE: A negative index names no item
 	if index < 0 {
 		return false
@@ -233,16 +255,28 @@ func (x MapOfString) GetIndex(index int) (any, bool) {
 // SetValue replaces the entire slice with the provided value, if it can be converted.
 func (s *MapOfString) SetValue(value any) error {
 
+	const location = "sliceof.MapOfString.SetValue"
+
+	// RULE: A nil receiver has no slice to change
+	if s == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	if typed, ok := value.(MapOfString); ok {
 		*s = typed
 		return nil
 	}
 
-	return derp.Internal("sliceof.Map.SetValue", "Unable to convert value to Map", typeName(value))
+	return derp.Internal(location, "Unable to convert value to Map", typeName(value))
 }
 
 // Remove deletes the element identified by the key index.
 func (x *MapOfString) Remove(key string) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
 
 	if index, ok := sliceStringIndex(key, x.Length()); ok {
 		*x = append((*x)[:index], (*x)[index+1:]...)
@@ -254,6 +288,11 @@ func (x *MapOfString) Remove(key string) bool {
 
 // RemoveAt deletes the element at the given index.
 func (x *MapOfString) RemoveAt(index int) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
 
 	if index, ok := sliceIndex(index, x.Length()); ok {
 		*x = append((*x)[:index], (*x)[index+1:]...)

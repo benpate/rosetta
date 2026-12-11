@@ -4,6 +4,7 @@ import (
 	"iter"
 	"strconv"
 
+	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/slice"
 )
@@ -164,6 +165,12 @@ func (x Float) NotEqual(value []float64) bool {
 
 // Append adds one or more elements to the end of the slice
 func (x *Float) Append(values ...float64) {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return
+	}
+
 	*x = append(*x, values...)
 }
 
@@ -224,6 +231,11 @@ func (x Float) GetFloatOK(key string) (float64, bool) {
 // SetIndex sets the value at the specified index, growing the slice if necessary
 func (s *Float) SetIndex(index int, value any) bool {
 
+	// RULE: A nil receiver has no slice to change
+	if s == nil {
+		return false
+	}
+
 	// RULE: A negative index names no item
 	if index < 0 {
 		return false
@@ -241,6 +253,12 @@ func (x Float) GetIndex(index int) (any, bool) {
 
 // SetFloat sets the value at the specified key, growing the slice if necessary
 func (s *Float) SetFloat(key string, value float64) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if s == nil {
+		return false
+	}
+
 	if index, ok := sliceStringIndex(key); ok {
 		growSlice(s, index)
 		(*s)[index] = value
@@ -260,12 +278,25 @@ func (s *Float) SetFloat(key string, value float64) bool {
 
 // SetValue replaces the entire slice with the provided value, converted to float64s
 func (s *Float) SetValue(value any) error {
+
+	const location = "sliceof.Float.SetValue"
+
+	// RULE: A nil receiver has no slice to change
+	if s == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	*s = convert.SliceOfFloat(value)
 	return nil
 }
 
 // Remove deletes the element at the specified key
 func (s *Float) Remove(key string) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if s == nil {
+		return false
+	}
 
 	if index, ok := sliceStringIndex(key, s.Length()); ok {
 		*s = append((*s)[:index], (*s)[index+1:]...)
@@ -277,6 +308,11 @@ func (s *Float) Remove(key string) bool {
 
 // RemoveAt deletes the element at the specified index
 func (x *Float) RemoveAt(index int) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
 
 	if index, ok := sliceIndex(index, x.Length()); ok {
 		*x = append((*x)[:index], (*x)[index+1:]...)

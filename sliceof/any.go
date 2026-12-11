@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"strconv"
 
+	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/pointer"
 	"github.com/benpate/rosetta/slice"
@@ -148,6 +149,12 @@ func (x Any) Equal(value []any) bool {
 
 // Append adds one or more elements to the end of the slice
 func (x *Any) Append(values ...any) {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return
+	}
+
 	*x = append(*x, values...)
 }
 
@@ -264,6 +271,12 @@ func (x Any) GetFloatOK(key string) (float64, bool) {
 // GetPointer returns a pointer to a copy of the element at the key index, or a nil or pointer
 // element as-is, growing the slice as needed (implements schema PointerGetter).
 func (x *Any) GetPointer(key string) (any, bool) {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return nil, false
+	}
+
 	if index, ok := sliceStringIndex(key); ok {
 		growSlice(x, index)
 		return pointer.To((*x)[index]), true
@@ -297,6 +310,11 @@ func (x Any) GetStringOK(key string) (string, bool) {
 // SetIndex stores the value at the index, growing the slice to fit if necessary.
 func (x *Any) SetIndex(index int, value any) bool {
 
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
+
 	// RULE: A negative index names no item
 	if index < 0 {
 		return false
@@ -309,6 +327,11 @@ func (x *Any) SetIndex(index int, value any) bool {
 
 // SetAny stores the value at the key index (growing the slice to fit), returning FALSE for a non-index key.
 func (x *Any) SetAny(key string, value any) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
 
 	if index, ok := sliceStringIndex(key); ok {
 		growSlice(x, index)
@@ -346,12 +369,25 @@ func (x *Any) SetString(key string, value string) bool {
 
 // SetValue sets the entire value of this slice to the provided value
 func (x *Any) SetValue(value any) error {
+
+	const location = "sliceof.Any.SetValue"
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	*x = convert.SliceOfAny(value)
 	return nil
 }
 
 // Remove removes the element with the specified key
 func (x *Any) Remove(key string) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
 
 	if index, ok := sliceStringIndex(key, x.Length()); ok {
 		*x = append((*x)[:index], (*x)[index+1:]...)
@@ -363,6 +399,11 @@ func (x *Any) Remove(key string) bool {
 
 // RemoveAt removes the element at the specified index
 func (x *Any) RemoveAt(index int) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
 
 	if index, ok := sliceIndex(index, x.Length()); ok {
 		*x = append((*x)[:index], (*x)[index+1:]...)

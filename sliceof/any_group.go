@@ -25,18 +25,19 @@ func (grouper AnyGrouper) IsHeader(index int) bool {
 		return false
 	}
 
-	if previousGetter, isGetter := grouper.slice[index-1].(stringOKGetter); isGetter {
+	previous, isGetter := groupFieldValue(grouper.slice[index-1], grouper.field)
 
-		if currentGetter, isGetter := grouper.slice[index].(stringOKGetter); isGetter {
-
-			previous, _ := previousGetter.GetStringOK(grouper.field)
-			current, _ := currentGetter.GetStringOK(grouper.field)
-
-			return previous != current
-		}
+	if !isGetter {
+		return false
 	}
 
-	return false
+	current, isGetter := groupFieldValue(grouper.slice[index], grouper.field)
+
+	if !isGetter {
+		return false
+	}
+
+	return previous != current
 }
 
 // IsFooter returns TRUE if the element at index ends a group.
@@ -52,16 +53,17 @@ func (grouper AnyGrouper) IsFooter(index int) bool {
 		return true
 	}
 
-	if currentGetter, isGetter := grouper.slice[index].(stringOKGetter); isGetter {
+	current, isGetter := groupFieldValue(grouper.slice[index], grouper.field)
 
-		if nextGetter, isGetter := grouper.slice[index+1].(stringOKGetter); isGetter {
-
-			current, _ := currentGetter.GetStringOK(grouper.field)
-			next, _ := nextGetter.GetStringOK(grouper.field)
-
-			return current != next
-		}
+	if !isGetter {
+		return false
 	}
 
-	return false
+	next, isGetter := groupFieldValue(grouper.slice[index+1], grouper.field)
+
+	if !isGetter {
+		return false
+	}
+
+	return current != next
 }

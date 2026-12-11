@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/slice"
 )
@@ -156,6 +157,12 @@ func (x String) Join(delimiter string) string {
 
 // Append adds one or more elements to the end of the slice
 func (x *String) Append(values ...string) {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return
+	}
+
 	*x = append(*x, values...)
 }
 
@@ -214,6 +221,11 @@ func (x String) GetStringOK(key string) (string, bool) {
 // SetIndex sets the value at the specified index
 func (x *String) SetIndex(index int, value any) bool {
 
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
+
 	// RULE: A negative index names no item
 	if index < 0 {
 		return false
@@ -231,6 +243,12 @@ func (x String) GetIndex(index int) (any, bool) {
 
 // SetString sets the string value at the specified key
 func (x *String) SetString(key string, value string) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
+
 	if index, ok := sliceStringIndex(key); ok {
 		growSlice(x, index)
 		(*x)[index] = value
@@ -250,12 +268,25 @@ func (x *String) SetString(key string, value string) bool {
 
 // SetValue sets the value of this slice to the provided value
 func (x *String) SetValue(value any) error {
+
+	const location = "sliceof.String.SetValue"
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	*x = convert.SliceOfString(value)
 	return nil
 }
 
 // Remove removes the element with the specified key
 func (x *String) Remove(key string) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
 
 	if index, ok := sliceStringIndex(key, x.Length()); ok {
 		*x = append((*x)[:index], (*x)[index+1:]...)
@@ -267,6 +298,11 @@ func (x *String) Remove(key string) bool {
 
 // RemoveAt removes the element at the specified index
 func (x *String) RemoveAt(index int) bool {
+
+	// RULE: A nil receiver has no slice to change
+	if x == nil {
+		return false
+	}
 
 	if index, ok := sliceIndex(index, x.Length()); ok {
 		*x = append((*x)[:index], (*x)[index+1:]...)
