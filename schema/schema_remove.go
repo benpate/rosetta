@@ -22,6 +22,11 @@ func (schema Schema) Remove(object any, path string) bool {
 // remove walks the path one segment at a time, and deletes the last segment from its parent
 func remove(object any, path string) bool {
 
+	// RULE: A nil object, typed or not, has nothing to delete, and its methods would panic
+	if isNil(object) {
+		return false
+	}
+
 	head, tail, _ := strings.Cut(path, ".")
 
 	// RULE: A list is not grown to reach an index past its end, because a list's GetPointer

@@ -160,6 +160,11 @@ func (Array) GetIndex(value any, index int) (any, bool) {
 // SetIndex sets the value at a specific index in the array (if the object implements ArraySetter)
 func (Array) SetIndex(value any, index int, item any) bool {
 
+	// RULE: A nil list, typed or not, has nowhere to store the item, and SetIndex would panic
+	if isNil(value) {
+		return false
+	}
+
 	if setter, ok := value.(ArraySetter); ok {
 		return setter.SetIndex(index, item)
 	}

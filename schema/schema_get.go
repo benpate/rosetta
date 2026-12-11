@@ -99,6 +99,11 @@ func getPropertyAs(subElement Element, object any, name string) (any, error) {
 
 	const location = "schema.getPropertyAs"
 
+	// RULE: A nil object, typed or not, has no properties, and its getters would panic
+	if isNil(object) {
+		return nil, derp.Internal(location, "Object must not be nil", name, typeName(object))
+	}
+
 	// A list or map held by value is read through a pointer to a copy
 	object = readableObject(object)
 
