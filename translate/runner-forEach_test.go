@@ -95,11 +95,12 @@ func TestForEach_Source(t *testing.T) {
 		return target, err
 	}
 
-	t.Run("missing parent, missing source, and nil source write nothing", func(t *testing.T) {
+	t.Run("missing parent, missing source, and nil or typed-nil source write nothing", func(t *testing.T) {
 		for _, source := range []mapof.Any{
 			{},
 			{"data": mapof.Any{}},
 			{"data": mapof.Any{"links": nil}},
+			{"data": mapof.Any{"links": (*sliceof.Any)(nil)}},
 		} {
 			target, err := run(source)
 			require.NoError(t, err, "%#v", source)

@@ -48,11 +48,11 @@ func (runner forEachRunner) Execute(sourceSchema schema.Schema, sourceValue any,
 		return derp.Wrap(err, location, "Reading source element", runner.SourcePath)
 	}
 
-	// RULE: A source that is missing or nil has no items, so the following rules still run.
-	// This matches the path rule, which writes "" for a source it cannot read.
+	// RULE: A source that is missing or nil (typed or not) has no items, so the following rules
+	// still run, and Keys is never called on a nil pointer.  This matches the path rule.
 	sourceArray, err := sourceSchema.Get(sourceValue, runner.SourcePath)
 
-	if (err != nil) || (sourceArray == nil) {
+	if (err != nil) || isNil(sourceArray) {
 		return nil
 	}
 

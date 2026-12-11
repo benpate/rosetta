@@ -6,6 +6,7 @@ import (
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/internal/describe"
 	"github.com/benpate/rosetta/mapof"
+	"github.com/benpate/rosetta/schema"
 )
 
 // Rule represents a single mapping rule
@@ -13,10 +14,26 @@ type Rule struct {
 	Runner
 }
 
+// Execute runs the rule's Runner, and returns an error for a Rule that has no Runner
+func (rule Rule) Execute(
+	inSchema schema.Schema, inObject any, outSchema schema.Schema, outObject any,
+) error {
+
+	const location = "rosetta.translate.Rule.Execute"
+
+	// RULE: A zero Rule has no Runner, and calling it would panic
+	if rule.Runner == nil {
+		return derp.Internal(location, "Rule is empty")
+	}
+
+	return rule.Runner.Execute(inSchema, inObject, outSchema, outObject)
+}
+
 // MarshalJSON implements the json.Marshaler interface, encoding the rule's underlying Runner.
 func (rule *Rule) MarshalJSON() ([]byte, error) {
 
-	if rule.Runner == nil {
+	// RULE: A nil or empty Rule has no Runner to encode, and reading it would panic
+	if (rule == nil) || (rule.Runner == nil) {
 		return []byte("null"), nil
 	}
 
@@ -26,7 +43,8 @@ func (rule *Rule) MarshalJSON() ([]byte, error) {
 // MarshalMap returns the rule's underlying Runner as a map[string]any.
 func (rule *Rule) MarshalMap() map[string]any {
 
-	if rule.Runner == nil {
+	// RULE: A nil or empty Rule has no Runner to read, and reading it would panic
+	if (rule == nil) || (rule.Runner == nil) {
 		return make(map[string]any)
 	}
 
@@ -37,6 +55,11 @@ func (rule *Rule) MarshalMap() map[string]any {
 func (rule *Rule) UnmarshalJSON(data []byte) error {
 
 	const location = "rosetta.translate.Rule.UnmarshalJSON"
+
+	// RULE: A nil Rule has nowhere to store the Runner
+	if rule == nil {
+		return derp.Internal(location, "Rule must not be nil")
+	}
 
 	temp := mapof.NewAny()
 
@@ -51,6 +74,11 @@ func (rule *Rule) UnmarshalJSON(data []byte) error {
 func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 
 	const location = "rosetta.translate.Rule.UnmarshalMap"
+
+	// RULE: A nil Rule has nowhere to store the Runner
+	if rule == nil {
+		return derp.Internal(location, "Rule must not be nil")
+	}
 
 	// Append Runner
 	if append := data.GetAny("append"); append != nil {
