@@ -1,6 +1,7 @@
 package convert
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -92,6 +93,13 @@ func TestArrayGetter_Broken(t *testing.T) {
 		require.NotPanics(t, func() { SliceOfAny(brokenArray{length: -1}) })
 
 		_, ok := SliceOfAnyOk(brokenArray{length: -1})
+		require.False(t, ok)
+	}
+
+	{ // RULE: A length too large to allocate must not reach make()
+		require.NotPanics(t, func() { SliceOfAny(brokenArray{length: math.MaxInt}) })
+
+		_, ok := SliceOfAnyOk(brokenArray{length: math.MaxInt})
 		require.False(t, ok)
 	}
 }
