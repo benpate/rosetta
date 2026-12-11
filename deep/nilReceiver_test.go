@@ -6,41 +6,41 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// nilWalker implements Copier and Remover with value receivers, so calling either through a
+// nilWalker implements Cloner and Remover with value receivers, so calling either through a
 // nil pointer panics.
 type nilWalker struct{}
 
-// Copy implements the Copier interface.
-func (nilWalker) Copy(int) (any, error) { return nilWalker{}, nil }
+// DeepClone implements the Cloner interface.
+func (nilWalker) DeepClone(Counter) (any, error) { return nilWalker{}, nil }
 
-// Remove implements the Remover interface.
-func (nilWalker) Remove(int, Matcher) error { return nil }
+// DeepRemove implements the Remover interface.
+func (nilWalker) DeepRemove(Counter, Matcher) error { return nil }
 
-// TestCopy_NilCopierPointer pins that a nil pointer to a Copier copies to itself, wherever it sits.
-func TestCopy_NilCopierPointer(t *testing.T) {
+// TestClone_NilClonerPointer pins that a nil pointer to a Cloner copies to itself, wherever it sits.
+func TestClone_NilClonerPointer(t *testing.T) {
 
 	nilPointer := (*nilWalker)(nil)
 
 	{ // Bare
-		result, err := Copy(nilPointer)
+		result, err := Clone(nilPointer)
 		require.NoError(t, err)
 		require.Nil(t, result)
 	}
 
 	{ // Inside a map
-		result, err := Copy(map[string]any{"a": nilPointer, "b": "kept"})
+		result, err := Clone(map[string]any{"a": nilPointer, "b": "kept"})
 		require.NoError(t, err)
 		require.Equal(t, map[string]any{"a": nilPointer, "b": "kept"}, result)
 	}
 
 	{ // Inside a slice
-		result, err := Copy([]any{nilPointer, "kept"})
+		result, err := Clone([]any{nilPointer, "kept"})
 		require.NoError(t, err)
 		require.Equal(t, []any{nilPointer, "kept"}, result)
 	}
 
 	{ // A non-nil pointer is still copied through its own method
-		result, err := Copy[any](&nilWalker{})
+		result, err := Clone[any](&nilWalker{})
 		require.NoError(t, err)
 		require.Equal(t, nilWalker{}, result)
 	}

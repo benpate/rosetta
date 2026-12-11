@@ -6,11 +6,11 @@ import (
 	"github.com/benpate/derp"
 )
 
-// copyReflected deep-copies a value by its kind, for the types that copyValue does not list.
+// cloneReflected deep-copies a value by its kind, for the types that cloneValue does not list.
 // It keeps the value's own type, and returns an error for a kind that it cannot copy.
-func copyReflected(value any, depth int) (any, error) {
+func cloneReflected(value any, counter Counter) (any, error) {
 
-	const location = "deep.copyReflected"
+	const location = "deep.cloneReflected"
 
 	// Read the value's type and kind
 	original := reflect.ValueOf(value)
@@ -25,13 +25,13 @@ func copyReflected(value any, depth int) (any, error) {
 	switch original.Kind() {
 
 	case reflect.Map:
-		return copyReflectedMap(original, depth)
+		return cloneReflectedMap(original, counter)
 
 	case reflect.Slice:
-		return copyReflectedSlice(original, depth)
+		return cloneReflectedSlice(original, counter)
 
 	case reflect.Array:
-		return copyReflectedArray(original, depth)
+		return cloneReflectedArray(original, counter)
 	}
 
 	// RULE: Every other pointer, struct, function, or channel is refused, because a copy
@@ -39,9 +39,9 @@ func copyReflected(value any, depth int) (any, error) {
 	return nil, derp.Internal(location, "Cannot deep copy unsupported data type", typeName(value))
 }
 
-// copierType and removerType are the Copier and Remover interfaces, as reflection names them
+// clonerType and removerType are the Cloner and Remover interfaces, as reflection names them
 var (
-	copierType  = reflect.TypeFor[Copier]()
+	clonerType  = reflect.TypeFor[Cloner]()
 	removerType = reflect.TypeFor[Remover]()
 )
 
@@ -51,7 +51,7 @@ func isSimpleType(valueType reflect.Type) bool {
 
 	// RULE: A type that copies or searches itself is never skipped as simple, so that its
 	// own method is called wherever it is held
-	if valueType.Implements(copierType) || valueType.Implements(removerType) {
+	if valueType.Implements(clonerType) || valueType.Implements(removerType) {
 		return false
 	}
 
@@ -88,8 +88,8 @@ func hasSimpleFields(structType reflect.Type) bool {
 	return true
 }
 
-// copyReflectedMap deep-copies a map of any type, keeping a nil map nil
-func copyReflectedMap(original reflect.Value, depth int) (any, error) {
+// cloneReflectedMap deep-copies a map of any type, keeping a nil map nil
+func cloneReflectedMap(original reflect.Value, counter Counter) (any, error) {
 
 	// A nil map stays nil
 	if original.IsNil() {
@@ -102,7 +102,7 @@ func copyReflectedMap(original reflect.Value, depth int) (any, error) {
 	// Iterate over each item in the map
 	for itemType, iterator := original.Type().Elem(), original.MapRange(); iterator.Next(); {
 
-		duplicate, err := copyReflectedItem(iterator.Value(), itemType, depth+1)
+		duplicate, err := cloneReflectedItem(iterator.Value(), itemType, counter.Next())
 
 		if err != nil {
 			return nil, err
@@ -115,8 +115,8 @@ func copyReflectedMap(original reflect.Value, depth int) (any, error) {
 	return result.Interface(), nil
 }
 
-// copyReflectedSlice deep-copies a slice of any type, keeping a nil slice nil
-func copyReflectedSlice(original reflect.Value, depth int) (any, error) {
+// cloneReflectedSlice deep-copies a slice of any type, keeping a nil slice nil
+func cloneReflectedSlice(original reflect.Value, counter Counter) (any, error) {
 
 	// A nil slice stays nil
 	if original.IsNil() {
@@ -136,7 +136,7 @@ func copyReflectedSlice(original reflect.Value, depth int) (any, error) {
 	// Iterate over each item in the slice
 	for index := range original.Len() {
 
-		duplicate, err := copyReflectedItem(original.Index(index), itemType, depth+1)
+		duplicate, err := cloneReflectedItem(original.Index(index), itemType, counter.Next())
 
 		if err != nil {
 			return nil, err
@@ -148,18 +148,18 @@ func copyReflectedSlice(original reflect.Value, depth int) (any, error) {
 	return result.Interface(), nil
 }
 
-// copyReflectedArray deep-copies an array of any type
-func copyReflectedArray(original reflect.Value, depth int) (any, error) {
+// cloneReflectedArray deep-copies an array of any type
+func cloneReflectedArray(original reflect.Value, counter Counter) (any, error) {
 
 	// Make a new array of the same type. An array of simple items never arrives here,
-	// because copyReflected returns it first.
+	// because cloneReflected returns it first.
 	itemType := original.Type().Elem()
 	result := reflect.New(original.Type()).Elem()
 
 	// Iterate over each item in the array
 	for index := range original.Len() {
 
-		duplicate, err := copyReflectedItem(original.Index(index), itemType, depth+1)
+		duplicate, err := cloneReflectedItem(original.Index(index), itemType, counter.Next())
 
 		if err != nil {
 			return nil, err
@@ -171,15 +171,15 @@ func copyReflectedArray(original reflect.Value, depth int) (any, error) {
 	return result.Interface(), nil
 }
 
-// copyReflectedItem deep-copies one item of a container, as a value its container can hold
-func copyReflectedItem(
-	item reflect.Value, itemType reflect.Type, depth int,
+// cloneReflectedItem deep-copies one item of a container, as a value its container can hold
+func cloneReflectedItem(
+	item reflect.Value, itemType reflect.Type, counter Counter,
 ) (reflect.Value, error) {
 
-	const location = "deep.copyReflectedItem"
+	const location = "deep.cloneReflectedItem"
 
 	// Deep-copy the item
-	duplicate, err := copyValue(item.Interface(), depth)
+	duplicate, err := cloneValue(item.Interface(), counter)
 
 	if err != nil {
 		return reflect.Value{}, err
@@ -190,7 +190,7 @@ func copyReflectedItem(
 		return reflect.Zero(itemType), nil
 	}
 
-	// RULE: A Copier can return any type, and storing the wrong one would panic
+	// RULE: A Cloner can return any type, and storing the wrong one would panic
 	result := reflect.ValueOf(duplicate)
 
 	if !result.Type().AssignableTo(itemType) {

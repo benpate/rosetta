@@ -5,15 +5,15 @@ import (
 	"strings"
 )
 
-// ExampleCopy copies a document, then changes the copy without changing the original
-func ExampleCopy() {
+// ExampleClone copies a document, then changes the copy without changing the original
+func ExampleClone() {
 
 	original := map[string]any{
 		"type": "Note",
 		"to":   []any{"alice"},
 	}
 
-	duplicate, err := Copy(original)
+	duplicate, err := Clone(original)
 
 	if err != nil {
 		fmt.Println(err)
@@ -86,4 +86,43 @@ func ExampleAnyOf() {
 
 	// Output:
 	// true true true false
+}
+
+// exampleEnvelope is a type that holds a value deep cannot reach by itself, behind a pointer
+type exampleEnvelope struct {
+	Body map[string]any
+}
+
+// DeepClone clones the Envelope's body, passing counter.Next() for the value it holds
+func (envelope *exampleEnvelope) DeepClone(counter Counter) (any, error) {
+
+	body, err := CloneWith(envelope.Body, counter.Next())
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &exampleEnvelope{Body: body}, nil
+}
+
+// ExampleCloner clones a value that implements Cloner, wherever it is held
+func ExampleCloner() {
+
+	original := []any{&exampleEnvelope{Body: map[string]any{"to": "alice"}}}
+
+	duplicate, err := Clone(original)
+
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	duplicate[0].(*exampleEnvelope).Body["to"] = "bob"
+
+	fmt.Println(original[0].(*exampleEnvelope).Body["to"])
+	fmt.Println(duplicate[0].(*exampleEnvelope).Body["to"])
+
+	// Output:
+	// alice
+	// bob
 }

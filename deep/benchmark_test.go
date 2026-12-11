@@ -8,7 +8,7 @@ import (
 // benchmarkSink keeps each result alive, so that the compiler cannot delete the work
 var benchmarkSink any
 
-// benchmarkListed returns a small ActivityPub document made of the types that Copy and
+// benchmarkListed returns a small ActivityPub document made of the types that Clone and
 // Remove list by name
 func benchmarkListed() map[string]any {
 	return map[string]any{
@@ -55,19 +55,19 @@ func benchmarkStrings() map[string]string {
 	return result
 }
 
-// BenchmarkCopy_Listed measures a copy of the types that Copy lists by name
-func BenchmarkCopy_Listed(b *testing.B) {
+// BenchmarkClone_Listed measures a copy of the types that Clone lists by name
+func BenchmarkClone_Listed(b *testing.B) {
 
 	for document := benchmarkListed(); b.Loop(); {
-		benchmarkSink, _ = Copy(document)
+		benchmarkSink, _ = Clone(document)
 	}
 }
 
-// BenchmarkCopy_Reflected measures a copy of the types that Copy reaches by reflection
-func BenchmarkCopy_Reflected(b *testing.B) {
+// BenchmarkClone_Reflected measures a copy of the types that Clone reaches by reflection
+func BenchmarkClone_Reflected(b *testing.B) {
 
 	for document := benchmarkReflected(); b.Loop(); {
-		benchmarkSink, _ = Copy(document)
+		benchmarkSink, _ = Clone(document)
 	}
 }
 

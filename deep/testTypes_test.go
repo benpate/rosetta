@@ -3,7 +3,7 @@ package deep
 import "errors"
 
 // These types have the same layout as the MongoDB driver's primitive.A, M, DateTime, and
-// ObjectID. Rosetta does not import the driver, so Copy and Remove reach them by reflection.
+// ObjectID. Rosetta does not import the driver, so Clone and Remove reach them by reflection.
 type (
 	testArray    []any
 	testDocument map[string]any
@@ -40,42 +40,42 @@ type (
 	}
 )
 
-// testStruct is a type that Copy and Remove refuse, because it holds a map
+// testStruct is a type that Clone and Remove refuse, because it holds a map
 type testStruct struct {
 	Secret string
 	Hidden map[string]any
 }
 
-// testCopier is a struct that copies itself, and counts how often it was asked
-type testCopier struct {
+// testCloner is a struct that clones itself, and counts how often it was asked
+type testCloner struct {
 	Name   string
 	Copies *int
 }
 
-// Copy returns this value, and records the call
-func (value testCopier) Copy(int) (any, error) {
+// DeepClone returns this value, and records the call
+func (value testCloner) DeepClone(Counter) (any, error) {
 	*value.Copies++
 	return value, nil
 }
 
-// testWrongCopier is a Copier that returns a different type than its own
-type testWrongCopier struct{}
+// testWrongCloner is a Cloner that returns a different type than its own
+type testWrongCloner struct{}
 
-// Copy returns a string, which no container of testWrongCopier can hold
-func (testWrongCopier) Copy(int) (any, error) {
-	return "not a testWrongCopier", nil
+// DeepClone returns a string, which no container of testWrongCloner can hold
+func (testWrongCloner) DeepClone(Counter) (any, error) {
+	return "not a testWrongCloner", nil
 }
 
-// testFailingCopier is a Copier and a Remover that always fails
-type testFailingCopier struct{}
+// testFailingCloner is a Cloner and a Remover that always fails
+type testFailingCloner struct{}
 
-// Copy always fails
-func (testFailingCopier) Copy(int) (any, error) {
+// DeepClone always fails
+func (testFailingCloner) DeepClone(Counter) (any, error) {
 	return "partial", errors.New("copy failed")
 }
 
-// Remove always fails
-func (testFailingCopier) Remove(int, Matcher) error {
+// DeepRemove always fails
+func (testFailingCloner) DeepRemove(Counter, Matcher) error {
 	return errors.New("remove failed")
 }
 
@@ -85,8 +85,8 @@ type testRemover struct {
 	Removed *[]string
 }
 
-// Remove records the names that match
-func (value testRemover) Remove(_ int, match Matcher) error {
+// DeepRemove records the names that match
+func (value testRemover) DeepRemove(_ Counter, match Matcher) error {
 
 	for _, name := range value.Names {
 		if match(name) {
@@ -100,15 +100,15 @@ func (value testRemover) Remove(_ int, match Matcher) error {
 // testBox is a pointer type that copies and searches the value it holds, one level deeper
 type testBox struct {
 	Child any
-	Depth int // The depth that Copy or Remove was last called with
+	Depth int // The depth of the Counter that DeepClone or DeepRemove was last handed
 }
 
-// Copy returns a new box that holds a deep copy of the child
-func (box *testBox) Copy(depth int) (any, error) {
+// DeepClone returns a new box that holds a deep copy of the child
+func (box *testBox) DeepClone(counter Counter) (any, error) {
 
-	box.Depth = depth
+	box.Depth = counter.depth
 
-	child, err := CopyWithDepth(box.Child, depth+1)
+	child, err := CloneWith(box.Child, counter.Next())
 
 	if err != nil {
 		return nil, err
@@ -117,8 +117,8 @@ func (box *testBox) Copy(depth int) (any, error) {
 	return &testBox{Child: child}, nil
 }
 
-// Remove deletes the named properties from the child
-func (box *testBox) Remove(depth int, match Matcher) error {
-	box.Depth = depth
-	return RemoveWithDepth(box.Child, depth+1, match)
+// DeepRemove deletes the named properties from the child
+func (box *testBox) DeepRemove(counter Counter, match Matcher) error {
+	box.Depth = counter.depth
+	return RemoveWith(box.Child, counter.Next(), match)
 }

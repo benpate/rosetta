@@ -143,7 +143,7 @@ func TestRemove_NothingToRemove(t *testing.T) {
 	for name, value := range values {
 		t.Run(name, func(t *testing.T) {
 
-			expected, err := Copy(value)
+			expected, err := Clone(value)
 			require.NoError(t, err)
 
 			require.NoError(t, Remove(value, "bcc"))
@@ -258,7 +258,7 @@ func TestRemove_Remover(t *testing.T) {
 		require.Equal(t, []string{"bto", "bcc"}, removed)
 	})
 
-	t.Run("is told its depth, and continues from it", func(t *testing.T) {
+	t.Run("is handed a Counter at its depth, and continues from it", func(t *testing.T) {
 
 		box := &testBox{Child: map[string]any{"bcc": 1, "to": 2}}
 		value := map[string]any{"list": []any{box}}
@@ -280,7 +280,7 @@ func TestRemove_Remover(t *testing.T) {
 	})
 
 	t.Run("its error is returned", func(t *testing.T) {
-		require.Error(t, Remove([]any{testFailingCopier{}}, "bcc"))
+		require.Error(t, Remove([]any{testFailingCloner{}}, "bcc"))
 	})
 }
 
@@ -405,7 +405,7 @@ func TestRemoveFunc(t *testing.T) {
 		require.True(t, derp.IsInternal(err))
 		require.Equal(t, map[string]any{"bcc": 1}, value)
 
-		require.Error(t, RemoveWithDepth(value, 0, nil))
+		require.Error(t, RemoveWith(value, newCounter(), nil))
 		require.Equal(t, map[string]any{"bcc": 1}, value)
 	})
 

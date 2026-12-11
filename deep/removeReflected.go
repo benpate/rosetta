@@ -9,7 +9,7 @@ import (
 
 // removeReflected deletes the matching properties from a value by its kind, for the types that
 // Remove does not list. It returns an error for a kind that it cannot search.
-func removeReflected(value any, match Matcher, depth int) error {
+func removeReflected(value any, match Matcher, counter Counter) error {
 
 	const location = "deep.removeReflected"
 
@@ -26,10 +26,10 @@ func removeReflected(value any, match Matcher, depth int) error {
 	switch target.Kind() {
 
 	case reflect.Map:
-		return removeReflectedMap(target, match, depth)
+		return removeReflectedMap(target, match, counter)
 
 	case reflect.Slice, reflect.Array:
-		return removeReflectedList(target, match, depth)
+		return removeReflectedList(target, match, counter)
 	}
 
 	// RULE: Every other pointer, struct, function, or channel is refused, because a
@@ -56,7 +56,7 @@ func refuseMatchingField(simpleType reflect.Type, match Matcher) error {
 // removeReflectedMap deletes the matching properties from a map of any type, then from each
 // value it holds
 func removeReflectedMap(
-	target reflect.Value, match Matcher, depth int,
+	target reflect.Value, match Matcher, counter Counter,
 ) error {
 
 	for iterator := target.MapRange(); iterator.Next(); {
@@ -70,7 +70,7 @@ func removeReflectedMap(
 		// Search the values that remain, one level deeper
 		child := iterator.Value().Interface()
 
-		if err := removeValue(child, match, depth+1); err != nil {
+		if err := removeValue(child, match, counter.Next()); err != nil {
 			return err
 		}
 	}
@@ -81,7 +81,7 @@ func removeReflectedMap(
 
 // removeReflectedList deletes the matching properties from every item in a slice or an array
 func removeReflectedList(
-	target reflect.Value, match Matcher, depth int,
+	target reflect.Value, match Matcher, counter Counter,
 ) error {
 
 	// Simple items have no properties to delete, unless a struct field has a matching name
@@ -93,7 +93,7 @@ func removeReflectedList(
 	for index := range target.Len() {
 		child := target.Index(index).Interface()
 
-		if err := removeValue(child, match, depth+1); err != nil {
+		if err := removeValue(child, match, counter.Next()); err != nil {
 			return err
 		}
 	}

@@ -20,7 +20,7 @@ func Remove(value any, propertyNames ...string) error {
 
 	// RULE: The error is wrapped here and nowhere deeper, so that its length does not
 	// grow with the depth of the value
-	if err := removeValue(value, match, 0); err != nil {
+	if err := removeValue(value, match, newCounter()); err != nil {
 		return derp.Wrap(err, location, "Unable to remove properties")
 	}
 
@@ -41,7 +41,7 @@ func RemoveFunc(value any, match Matcher) error {
 
 	// RULE: The error is wrapped here and nowhere deeper, so that its length does not
 	// grow with the depth of the value
-	if err := removeValue(value, match, 0); err != nil {
+	if err := removeValue(value, match, newCounter()); err != nil {
 		return derp.Wrap(err, location, "Unable to remove properties")
 	}
 
@@ -49,28 +49,33 @@ func RemoveFunc(value any, match Matcher) error {
 	return nil
 }
 
-// RemoveWithDepth continues a removal that is already under way, at the given level of
-// nesting. It is for a Remover, which passes its own depth plus one for each value it holds.
-func RemoveWithDepth(value any, depth int, match Matcher) error {
+// RemoveWith continues a removal that is already under way. It is for a Remover, which
+// passes counter.Next() for each value that it holds.
+func RemoveWith(value any, counter Counter, match Matcher) error {
 
-	const location = "deep.RemoveWithDepth"
+	const location = "deep.RemoveWith"
 
 	// RULE: A nil Matcher is refused, because removing nothing would look like success
 	if match == nil {
 		return derp.Internal(location, "Matcher must not be nil")
 	}
 
+	// RULE: A Remover must pass on the Counter it was given, one level deeper
+	if err := counter.validate(location); err != nil {
+		return err
+	}
+
 	// The error is returned as it is, because Remove wraps it at the top of the walk
-	return removeValue(value, match, depth)
+	return removeValue(value, match, counter)
 }
 
 // removeValue deletes the matching properties from a value at one level of nesting
-func removeValue(value any, match Matcher, depth int) error {
+func removeValue(value any, match Matcher, counter Counter) error {
 
 	const location = "deep.removeValue"
 
 	// RULE: A walk stops at the maximum depth, which also stops a value that contains itself
-	if depth > maxDepth {
+	if counter.Done() {
 		return derp.Internal(location, "Max Depth Exceeded", "Check value for cycles")
 	}
 
@@ -89,10 +94,10 @@ func removeValue(value any, match Matcher, depth int) error {
 	switch typed := value.(type) {
 
 	case map[string]any:
-		return recursiveRemoveFromMap(typed, match, depth)
+		return recursiveRemoveFromMap(typed, match, counter)
 
 	case map[string]mapof.Any:
-		return recursiveRemoveFromMap(typed, match, depth)
+		return recursiveRemoveFromMap(typed, match, counter)
 
 	case map[string]bool:
 		removeFromMap(typed, match)
@@ -131,7 +136,7 @@ func removeValue(value any, match Matcher, depth int) error {
 		return nil
 
 	case mapof.Any:
-		return recursiveRemoveFromMap(typed, match, depth)
+		return recursiveRemoveFromMap(typed, match, counter)
 
 	case mapof.Float:
 		removeFromMap(typed, match)
@@ -166,28 +171,28 @@ func removeValue(value any, match Matcher, depth int) error {
 	switch typed := value.(type) {
 
 	case []any:
-		return removeFromSlice(typed, match, depth)
+		return removeFromSlice(typed, match, counter)
 
 	case sliceof.Any:
-		return removeFromSlice(typed, match, depth)
+		return removeFromSlice(typed, match, counter)
 
 	case []map[string]any:
-		return removeFromSlice(typed, match, depth)
+		return removeFromSlice(typed, match, counter)
 
 	case []map[string]string:
-		return removeFromSlice(typed, match, depth)
+		return removeFromSlice(typed, match, counter)
 
 	case []mapof.Any:
-		return removeFromSlice(typed, match, depth)
+		return removeFromSlice(typed, match, counter)
 
 	case sliceof.MapOfAny:
-		return removeFromSlice(typed, match, depth)
+		return removeFromSlice(typed, match, counter)
 
 	case sliceof.MapOfString:
-		return removeFromSlice(typed, match, depth)
+		return removeFromSlice(typed, match, counter)
 
 	case *sliceof.Any:
-		return removeFromSlicePointer(typed, match, depth)
+		return removeFromSlicePointer(typed, match, counter)
 	}
 
 	// Values that know how to remove their own properties
@@ -198,17 +203,17 @@ func removeValue(value any, match Matcher, depth int) error {
 			return nil
 		}
 
-		// RULE: The Remover is told its depth, so that a cycle which passes through it still ends
-		return typed.Remove(depth, match)
+		// RULE: The Remover is handed the Counter, so that a cycle which passes through it still ends
+		return typed.DeepRemove(counter.issue(), match)
 	}
 
 	// Every other map, slice, and array is searched by reflection
-	return removeReflected(value, match, depth)
+	return removeReflected(value, match, counter)
 }
 
 // recursiveRemoveFromMap deletes the matching properties from a map, then from each value
 // it holds
-func recursiveRemoveFromMap[V any](value map[string]V, match Matcher, depth int) error {
+func recursiveRemoveFromMap[V any](value map[string]V, match Matcher, counter Counter) error {
 
 	for key, property := range value {
 
@@ -219,7 +224,7 @@ func recursiveRemoveFromMap[V any](value map[string]V, match Matcher, depth int)
 		}
 
 		// Search the values that remain, one level deeper
-		if err := removeValue(property, match, depth+1); err != nil {
+		if err := removeValue(property, match, counter.Next()); err != nil {
 			return err
 		}
 	}
@@ -240,10 +245,10 @@ func removeFromMap[V any](value map[string]V, match Matcher) {
 }
 
 // removeFromSlice deletes the matching properties from every item in a slice
-func removeFromSlice[T any](value []T, match Matcher, depth int) error {
+func removeFromSlice[T any](value []T, match Matcher, counter Counter) error {
 
 	for index := range value {
-		if err := removeValue(value[index], match, depth+1); err != nil {
+		if err := removeValue(value[index], match, counter.Next()); err != nil {
 			return err
 		}
 	}
@@ -253,7 +258,7 @@ func removeFromSlice[T any](value []T, match Matcher, depth int) error {
 }
 
 // removeFromSlicePointer deletes the matching properties from the slice that a pointer leads to
-func removeFromSlicePointer[S ~[]T, T any](value *S, match Matcher, depth int) error {
+func removeFromSlicePointer[S ~[]T, T any](value *S, match Matcher, counter Counter) error {
 
 	// A nil pointer leads to nothing
 	if value == nil {
@@ -261,5 +266,5 @@ func removeFromSlicePointer[S ~[]T, T any](value *S, match Matcher, depth int) e
 	}
 
 	// Search the slice itself, at the pointer's own depth
-	return removeFromSlice(*value, match, depth)
+	return removeFromSlice(*value, match, counter)
 }

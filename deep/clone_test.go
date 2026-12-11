@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCopy_KeepsTypeAndData proves that every supported value copies to an equal value of
+// TestClone_KeepsTypeAndData proves that every supported value copies to an equal value of
 // its own type
-func TestCopy_KeepsTypeAndData(t *testing.T) {
+func TestClone_KeepsTypeAndData(t *testing.T) {
 
 	now := time.Now()
 
@@ -100,7 +100,7 @@ func TestCopy_KeepsTypeAndData(t *testing.T) {
 	for name, original := range values {
 		t.Run(name, func(t *testing.T) {
 
-			result, err := Copy(original)
+			result, err := Clone(original)
 
 			// ObjectsAreEqual compares types as well as data, and tells nil from empty
 			require.NoError(t, err)
@@ -109,14 +109,14 @@ func TestCopy_KeepsTypeAndData(t *testing.T) {
 	}
 }
 
-// TestCopy_SharesNothing proves that changing a copy never changes the original
-func TestCopy_SharesNothing(t *testing.T) {
+// TestClone_SharesNothing proves that changing a copy never changes the original
+func TestClone_SharesNothing(t *testing.T) {
 
 	t.Run("plain containers", func(t *testing.T) {
 
 		original := map[string]any{"to": []string{"a"}, "object": map[string]any{"tag": []any{"x"}}}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 		require.NoError(t, err)
 
 		result["to"].([]string)[0] = "changed"
@@ -131,7 +131,7 @@ func TestCopy_SharesNothing(t *testing.T) {
 
 		original := sliceof.MapOfAny{{"a": mapof.String{"b": "c"}}}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 		require.NoError(t, err)
 
 		result[0]["a"].(mapof.String)["b"] = "changed"
@@ -143,7 +143,7 @@ func TestCopy_SharesNothing(t *testing.T) {
 
 		original := testDocument{"list": testArray{testDocument{"a": 1}}, "bytes": []uint16{1}}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 		require.NoError(t, err)
 
 		result["list"].(testArray)[0].(testDocument)["a"] = 2
@@ -157,7 +157,7 @@ func TestCopy_SharesNothing(t *testing.T) {
 
 		original := [1]map[string]any{{"a": 1}}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 		require.NoError(t, err)
 
 		result[0]["a"] = 2
@@ -166,13 +166,13 @@ func TestCopy_SharesNothing(t *testing.T) {
 	})
 }
 
-// TestCopy_PointerToSlice proves that a *sliceof.Any is copied to a new pointer, which
+// TestClone_PointerToSlice proves that a *sliceof.Any is copied to a new pointer, which
 // shares nothing with the original
-func TestCopy_PointerToSlice(t *testing.T) {
+func TestClone_PointerToSlice(t *testing.T) {
 
 	original := map[string]any{"list": &sliceof.Any{map[string]any{"a": 1}}}
 
-	result, err := Copy(original)
+	result, err := Clone(original)
 	require.NoError(t, err)
 
 	copied, isPointer := result["list"].(*sliceof.Any)
@@ -185,16 +185,16 @@ func TestCopy_PointerToSlice(t *testing.T) {
 	require.Equal(t, &sliceof.Any{map[string]any{"a": 1}}, original["list"])
 }
 
-// TestCopy_MaxDepth proves that a walk stops at the maximum depth, which is what stops a
+// TestClone_MaxDepth proves that a walk stops at the maximum depth, which is what stops a
 // value that contains itself
-func TestCopy_MaxDepth(t *testing.T) {
+func TestClone_MaxDepth(t *testing.T) {
 
 	t.Run("map that contains itself", func(t *testing.T) {
 
 		original := map[string]any{}
 		original["self"] = original
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 
 		require.Error(t, err)
 		require.Nil(t, result)
@@ -206,7 +206,7 @@ func TestCopy_MaxDepth(t *testing.T) {
 		original := []any{nil}
 		original[0] = original
 
-		_, err := Copy(original)
+		_, err := Clone(original)
 		require.Error(t, err)
 	})
 
@@ -215,7 +215,7 @@ func TestCopy_MaxDepth(t *testing.T) {
 		document := testDocument{}
 		document["list"] = testArray{document}
 
-		_, err := Copy(document)
+		_, err := Clone(document)
 		require.Error(t, err)
 
 		array := [1]any{}
@@ -223,7 +223,7 @@ func TestCopy_MaxDepth(t *testing.T) {
 		array[0] = slice
 		slice[0] = array
 
-		_, err = Copy(slice)
+		_, err = Clone(slice)
 		require.Error(t, err)
 	})
 
@@ -232,7 +232,7 @@ func TestCopy_MaxDepth(t *testing.T) {
 		original := &sliceof.Any{nil}
 		(*original)[0] = original
 
-		_, err := Copy(original)
+		_, err := Clone(original)
 		require.Error(t, err)
 	})
 
@@ -244,11 +244,11 @@ func TestCopy_MaxDepth(t *testing.T) {
 			original = []any{original}
 		}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 		require.NoError(t, err)
 		require.Equal(t, original, result)
 
-		_, err = Copy([]any{original})
+		_, err = Clone([]any{original})
 		require.Error(t, err)
 	})
 
@@ -257,16 +257,16 @@ func TestCopy_MaxDepth(t *testing.T) {
 		original := map[string]any{}
 		original["self"] = original
 
-		_, err := Copy(original)
+		_, err := Clone(original)
 
 		require.Error(t, err)
 		require.Less(t, len(errorText(t, err)), 2_000)
 	})
 }
 
-// TestCopy_SharedOriginal proves that many goroutines can copy one shared document at once,
+// TestClone_SharedOriginal proves that many goroutines can copy one shared document at once,
 // and strip their copies, without changing the original. It needs the race detector.
-func TestCopy_SharedOriginal(t *testing.T) {
+func TestClone_SharedOriginal(t *testing.T) {
 
 	build := func() map[string]any {
 		return map[string]any{
@@ -283,7 +283,7 @@ func TestCopy_SharedOriginal(t *testing.T) {
 
 			for range 100 {
 
-				duplicate, err := Copy(shared)
+				duplicate, err := Clone(shared)
 
 				if err != nil {
 					results <- err
@@ -307,9 +307,9 @@ func TestCopy_SharedOriginal(t *testing.T) {
 	require.Equal(t, build(), shared)
 }
 
-// TestCopy_UnsupportedTypes proves that a value Copy cannot copy is an error, at any depth,
+// TestClone_UnsupportedTypes proves that a value Clone cannot copy is an error, at any depth,
 // and that no partial copy comes back with it
-func TestCopy_UnsupportedTypes(t *testing.T) {
+func TestClone_UnsupportedTypes(t *testing.T) {
 
 	number := 1
 
@@ -339,7 +339,7 @@ func TestCopy_UnsupportedTypes(t *testing.T) {
 	for name, original := range values {
 		t.Run(name, func(t *testing.T) {
 
-			result, err := Copy(original)
+			result, err := Clone(original)
 
 			require.Error(t, err)
 			require.Nil(t, result)
@@ -348,34 +348,34 @@ func TestCopy_UnsupportedTypes(t *testing.T) {
 	}
 }
 
-// TestCopy_ErrorNamesTypeNotValue proves that an unsupported value is never written into
+// TestClone_ErrorNamesTypeNotValue proves that an unsupported value is never written into
 // the error
-func TestCopy_ErrorNamesTypeNotValue(t *testing.T) {
+func TestClone_ErrorNamesTypeNotValue(t *testing.T) {
 
 	hidden := testStruct{Secret: "hunter2-recipient", Hidden: map[string]any{"bcc": 1}}
 
-	_, err := Copy(map[string]any{"bcc": hidden})
+	_, err := Clone(map[string]any{"bcc": hidden})
 
 	require.Error(t, err)
 	require.NotContains(t, errorText(t, err), "hunter2-recipient")
 	require.Contains(t, errorText(t, err), "deep.testStruct")
 }
 
-// TestCopy_Copier proves that a value which copies itself is asked to, wherever it is held
-func TestCopy_Copier(t *testing.T) {
+// TestClone_Cloner proves that a value which clones itself is asked to, wherever it is held
+func TestClone_Cloner(t *testing.T) {
 
 	t.Run("called at every depth", func(t *testing.T) {
 
 		copies := 0
-		copier := testCopier{Name: "a", Copies: &copies}
+		cloner := testCloner{Name: "a", Copies: &copies}
 
 		original := map[string]any{
-			"direct":    copier,
-			"listed":    []any{copier},
-			"reflected": testArray{copier},
+			"direct":    cloner,
+			"listed":    []any{cloner},
+			"reflected": testArray{cloner},
 		}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 
 		require.NoError(t, err)
 		require.Equal(t, original, result)
@@ -385,21 +385,21 @@ func TestCopy_Copier(t *testing.T) {
 	t.Run("typed containers", func(t *testing.T) {
 
 		copies := 0
-		original := map[string]testCopier{"a": {Name: "a", Copies: &copies}}
+		original := map[string]testCloner{"a": {Name: "a", Copies: &copies}}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 
 		require.NoError(t, err)
 		require.Equal(t, original, result)
 		require.Equal(t, 1, copies)
 	})
 
-	t.Run("is told its depth, and continues from it", func(t *testing.T) {
+	t.Run("is handed a Counter at its depth, and continues from it", func(t *testing.T) {
 
 		box := &testBox{Child: map[string]any{"a": []any{1}}}
 		original := map[string]any{"list": []any{box}}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 		require.NoError(t, err)
 		require.Equal(t, 2, box.Depth)
 
@@ -412,12 +412,12 @@ func TestCopy_Copier(t *testing.T) {
 		require.Equal(t, map[string]any{"a": []any{1}}, box.Child)
 	})
 
-	t.Run("a cycle through a Copier ends in an error", func(t *testing.T) {
+	t.Run("a cycle through a Cloner ends in an error", func(t *testing.T) {
 
 		box := &testBox{}
 		box.Child = map[string]any{"box": box}
 
-		result, err := Copy(box)
+		result, err := Clone(box)
 
 		require.Error(t, err)
 		require.Nil(t, result)
@@ -426,9 +426,9 @@ func TestCopy_Copier(t *testing.T) {
 
 	t.Run("error returns nil", func(t *testing.T) {
 
-		var original any = testFailingCopier{}
+		var original any = testFailingCloner{}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 
 		require.Error(t, err)
 		require.Nil(t, result)
@@ -436,15 +436,15 @@ func TestCopy_Copier(t *testing.T) {
 
 	t.Run("error returns the zero value of a concrete type", func(t *testing.T) {
 
-		result, err := Copy(testFailingCopier{})
+		result, err := Clone(testFailingCloner{})
 
 		require.Error(t, err)
-		require.Equal(t, testFailingCopier{}, result)
+		require.Equal(t, testFailingCloner{}, result)
 	})
 
 	t.Run("wrong type in a typed slice", func(t *testing.T) {
 
-		result, err := Copy([]testWrongCopier{{}})
+		result, err := Clone([]testWrongCloner{{}})
 
 		require.Error(t, err)
 		require.Nil(t, result)
@@ -453,7 +453,7 @@ func TestCopy_Copier(t *testing.T) {
 
 	t.Run("wrong type in a typed map", func(t *testing.T) {
 
-		result, err := Copy(map[string]testWrongCopier{"a": {}})
+		result, err := Clone(map[string]testWrongCloner{"a": {}})
 
 		require.Error(t, err)
 		require.Nil(t, result)
@@ -461,29 +461,29 @@ func TestCopy_Copier(t *testing.T) {
 
 	t.Run("wrong type in an array", func(t *testing.T) {
 
-		result, err := Copy([1]testWrongCopier{})
+		result, err := Clone([1]testWrongCloner{})
 
 		require.Error(t, err)
-		require.Equal(t, [1]testWrongCopier{}, result)
+		require.Equal(t, [1]testWrongCloner{}, result)
 	})
 
 	t.Run("any type fits a container of any", func(t *testing.T) {
 
-		result, err := Copy([]any{testWrongCopier{}})
+		result, err := Clone([]any{testWrongCloner{}})
 
 		require.NoError(t, err)
-		require.Equal(t, []any{"not a testWrongCopier"}, result)
+		require.Equal(t, []any{"not a testWrongCloner"}, result)
 	})
 }
 
-// TestCopy_ReturnsCallersType proves that Copy returns the copy as the type it was given
-func TestCopy_ReturnsCallersType(t *testing.T) {
+// TestClone_ReturnsCallersType proves that Clone returns the copy as the type it was given
+func TestClone_ReturnsCallersType(t *testing.T) {
 
 	t.Run("named map", func(t *testing.T) {
 
 		original := mapof.Any{"a": []any{1}}
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 
 		require.NoError(t, err)
 		require.Equal(t, original, result)
@@ -491,7 +491,7 @@ func TestCopy_ReturnsCallersType(t *testing.T) {
 
 	t.Run("simple value", func(t *testing.T) {
 
-		result, err := Copy("a")
+		result, err := Clone("a")
 
 		require.NoError(t, err)
 		require.Equal(t, "a", result)
@@ -501,7 +501,7 @@ func TestCopy_ReturnsCallersType(t *testing.T) {
 
 		var original any
 
-		result, err := Copy(original)
+		result, err := Clone(original)
 
 		require.NoError(t, err)
 		require.Nil(t, result)
@@ -509,7 +509,7 @@ func TestCopy_ReturnsCallersType(t *testing.T) {
 
 	t.Run("unsupported type returns the zero value", func(t *testing.T) {
 
-		result, err := Copy(testStruct{Secret: "a"})
+		result, err := Clone(testStruct{Secret: "a"})
 
 		require.Error(t, err)
 		require.Empty(t, result)
@@ -517,11 +517,11 @@ func TestCopy_ReturnsCallersType(t *testing.T) {
 
 	t.Run("wrong type returns the zero value", func(t *testing.T) {
 
-		result, err := Copy(testWrongCopier{})
+		result, err := Clone(testWrongCloner{})
 
 		require.Error(t, err)
 		require.True(t, derp.IsInternal(err))
-		require.Equal(t, testWrongCopier{}, result)
+		require.Equal(t, testWrongCloner{}, result)
 	})
 }
 
@@ -545,7 +545,7 @@ func FuzzCopy_JSON(f *testing.F) {
 		}
 
 		// The copy holds the same data as the original
-		result, err := Copy(original)
+		result, err := Clone(original)
 		require.NoError(t, err)
 		require.Equal(t, original, result)
 

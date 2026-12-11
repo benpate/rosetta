@@ -12,14 +12,14 @@ import (
 	"github.com/benpate/rosetta/sliceof"
 )
 
-// Copy returns a deep copy of a value, which shares no map or slice with the original.
+// Clone returns a deep copy of a value, which shares no map or slice with the original.
 // A value that it cannot copy, such as a function or a struct that holds a map, is an error.
-func Copy[T any](original T) (T, error) {
+func Clone[T any](original T) (T, error) {
 
-	const location = "deep.Copy"
+	const location = "deep.Clone"
 
 	// Start the walk at the top level
-	result, err := copyAs(original, 0)
+	result, err := cloneAs(original, newCounter())
 
 	// RULE: The error is wrapped here and nowhere deeper, so that its length does not
 	// grow with the depth of the value
@@ -31,23 +31,32 @@ func Copy[T any](original T) (T, error) {
 	return result, nil
 }
 
-// CopyWithDepth continues a copy that is already under way, at the given level of nesting.
-// It is for a Copier, which passes its own depth plus one for each value that it holds.
-func CopyWithDepth[T any](original T, depth int) (T, error) {
+// CloneWith continues a copy that is already under way. It is for a Cloner, which passes
+// counter.Next() for each value that it holds.
+func CloneWith[T any](original T, counter Counter) (T, error) {
 
-	// The error is returned as it is, because Copy wraps it at the top of the walk
-	return copyAs(original, depth)
+	const location = "deep.CloneWith"
+
+	var zero T
+
+	// RULE: A Cloner must pass on the Counter it was given, one level deeper
+	if err := counter.validate(location); err != nil {
+		return zero, err
+	}
+
+	// The error is returned as it is, because Clone wraps it at the top of the walk
+	return cloneAs(original, counter)
 }
 
-// copyAs deep-copies a value at one level of nesting, and returns it as the original's type
-func copyAs[T any](original T, depth int) (T, error) {
+// cloneAs deep-copies a value at one level of nesting, and returns it as the original's type
+func cloneAs[T any](original T, counter Counter) (T, error) {
 
-	const location = "deep.copyAs"
+	const location = "deep.cloneAs"
 
 	var zero T
 
 	// Deep-copy the value
-	duplicate, err := copyValue(original, depth)
+	duplicate, err := cloneValue(original, counter)
 
 	if err != nil {
 		return zero, err
@@ -69,13 +78,13 @@ func copyAs[T any](original T, depth int) (T, error) {
 	return typed, nil
 }
 
-// copyValue returns a deep copy of a value of any type, as a value of that same type
-func copyValue(value any, depth int) (any, error) {
+// cloneValue returns a deep copy of a value of any type, as a value of that same type
+func cloneValue(value any, counter Counter) (any, error) {
 
-	const location = "deep.copyValue"
+	const location = "deep.cloneValue"
 
 	// RULE: A walk stops at the maximum depth, which also stops a value that contains itself
-	if depth > maxDepth {
+	if counter.Done() {
 		return nil, derp.Internal(location, "Max Depth Exceeded", "Check value for cycles")
 	}
 
@@ -136,13 +145,13 @@ func copyValue(value any, depth int) (any, error) {
 	switch typed := value.(type) {
 
 	case map[string]any:
-		return asAny(copyMap(typed, depth))
+		return asAny(cloneMap(typed, counter))
 
 	case map[string]mapof.Any:
-		return asAny(copyMap(typed, depth))
+		return asAny(cloneMap(typed, counter))
 
 	case mapof.Any:
-		return asAny(copyMap(typed, depth))
+		return asAny(cloneMap(typed, counter))
 	}
 
 	// Slices of simple types have nothing deeper to copy
@@ -192,44 +201,44 @@ func copyValue(value any, depth int) (any, error) {
 	switch typed := value.(type) {
 
 	case []any:
-		return asAny(copySlice(typed, depth))
+		return asAny(cloneSlice(typed, counter))
 
 	case []map[string]any:
-		return asAny(copySlice(typed, depth))
+		return asAny(cloneSlice(typed, counter))
 
 	case []map[string]string:
-		return asAny(copySlice(typed, depth))
+		return asAny(cloneSlice(typed, counter))
 
 	case []mapof.Any:
-		return asAny(copySlice(typed, depth))
+		return asAny(cloneSlice(typed, counter))
 
 	case sliceof.Any:
-		return asAny(copySlice(typed, depth))
+		return asAny(cloneSlice(typed, counter))
 
 	case sliceof.MapOfAny:
-		return asAny(copySlice(typed, depth))
+		return asAny(cloneSlice(typed, counter))
 
 	case sliceof.MapOfString:
-		return asAny(copySlice(typed, depth))
+		return asAny(cloneSlice(typed, counter))
 
 	case *sliceof.Any:
-		return asAny(copySlicePointer(typed, depth))
+		return asAny(cloneSlicePointer(typed, counter))
 	}
 
 	// Values that know how to copy themselves
-	if typed, isCopier := value.(Copier); isCopier {
+	if typed, isCloner := value.(Cloner); isCloner {
 
-		// RULE: A nil pointer leads to nothing, and has no receiver to call Copy() on
+		// RULE: A nil pointer leads to nothing, and has no receiver to call Clone() on
 		if isNilPointer(value) {
 			return value, nil
 		}
 
-		// RULE: The Copier is told its depth, so that a cycle which passes through it still ends
-		return asAny(typed.Copy(depth))
+		// RULE: The Cloner is handed the Counter, so that a cycle which passes through it still ends
+		return asAny(typed.DeepClone(counter.issue()))
 	}
 
 	// Every other map, slice, and array is copied by reflection
-	return copyReflected(value, depth)
+	return cloneReflected(value, counter)
 }
 
 // isNilPointer returns TRUE if the value is a nil pointer, which has no receiver
@@ -246,8 +255,8 @@ func typeName(value any) string {
 	return fmt.Sprintf("%T", value)
 }
 
-// copyMap deep-copies a map, and returns the copy as the map's own type
-func copyMap[M ~map[K]V, K comparable, V any](original M, depth int) (M, error) {
+// cloneMap deep-copies a map, and returns the copy as the map's own type
+func cloneMap[M ~map[K]V, K comparable, V any](original M, counter Counter) (M, error) {
 
 	// A nil map stays nil, as it does in maps.Clone
 	if original == nil {
@@ -261,7 +270,7 @@ func copyMap[M ~map[K]V, K comparable, V any](original M, depth int) (M, error) 
 	for key, value := range original {
 
 		// Deep-copy the individual value
-		duplicate, err := copyAs(value, depth+1)
+		duplicate, err := cloneAs(value, counter.Next())
 
 		if err != nil {
 			return nil, err
@@ -286,8 +295,8 @@ func asAny[T any](value T, err error) (any, error) {
 	return value, nil
 }
 
-// copySlice deep-copies a slice, and returns the copy as the slice's own type
-func copySlice[S ~[]T, T any](original S, depth int) (S, error) {
+// cloneSlice deep-copies a slice, and returns the copy as the slice's own type
+func cloneSlice[S ~[]T, T any](original S, counter Counter) (S, error) {
 
 	// A nil slice stays nil, as it does in slices.Clone
 	if original == nil {
@@ -301,7 +310,7 @@ func copySlice[S ~[]T, T any](original S, depth int) (S, error) {
 	for _, value := range original {
 
 		// Deep-copy the individual value
-		duplicate, err := copyAs(value, depth+1)
+		duplicate, err := cloneAs(value, counter.Next())
 
 		if err != nil {
 			return nil, err
@@ -315,17 +324,17 @@ func copySlice[S ~[]T, T any](original S, depth int) (S, error) {
 	return result, nil
 }
 
-// copySlicePointer deep-copies the slice that a pointer leads to, and returns a pointer to
+// cloneSlicePointer deep-copies the slice that a pointer leads to, and returns a pointer to
 // the copy. A nil pointer stays nil.
-func copySlicePointer[S ~[]T, T any](original *S, depth int) (*S, error) {
+func cloneSlicePointer[S ~[]T, T any](original *S, counter Counter) (*S, error) {
 
 	// A nil pointer leads to nothing
 	if original == nil {
 		return nil, nil
 	}
 
-	// Copy the slice itself, at the pointer's own depth
-	result, err := copySlice(*original, depth)
+	// Clone the slice itself, at the pointer's own depth
+	result, err := cloneSlice(*original, counter)
 
 	if err != nil {
 		return nil, err
