@@ -12,6 +12,11 @@ func Limit[T any](max int, iterator iter.Seq[T]) iter.Seq[T] {
 			return
 		}
 
+		// RULE: A nil sequence is empty
+		if iterator == nil {
+			return
+		}
+
 		count := 0
 
 		for item := range iterator {

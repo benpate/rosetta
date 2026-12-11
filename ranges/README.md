@@ -10,3 +10,5 @@ This is the **modern** iteration toolkit (built on `iter.Seq`); for the older cu
 - **`iter.Seq` values are lazy and re-runnable.** Ranging the same sequence twice re-executes it from the start; combinators build a pipeline that does no work until ranged. Don't assume single-shot semantics.
 - **`FilterPointer` passes `*T` to its predicate** (to avoid copying large elements), while `Filter` passes `T` by value. Pick `FilterPointer` for big structs; the predicate must not retain the pointer past the call.
 - **`Slice` is the terminal that materializes a sequence into `[]T`** — use it when you need a concrete slice; otherwise keep things lazy.
+- **A nil sequence is empty, and a nil callback yields nothing.** `Filter`, `FilterPointer`, `Map`, `Limit`, `Unique`, and `Slice` treat a nil `iter.Seq` as empty, `Join` skips one, and a nil predicate or transform yields no items.
+- **`Unique` compares values that no Go map can hold by their contents.** A slice or map inside an `any` cannot be a map key, so `Unique` keeps those in a list and compares them with `reflect.DeepEqual`, following [slice](../slice/)'s rule.
