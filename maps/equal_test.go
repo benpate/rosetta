@@ -70,3 +70,28 @@ func TestEqual_DifferentKeysWithZeroValues(t *testing.T) {
 	require.True(t, Equal(map[string]int{"a": 0}, map[string]int{"a": 0}))
 	require.True(t, Equal(map[string]string{"a": ""}, map[string]string{"a": ""}))
 }
+
+// TestEqual_Uncomparable proves that values == cannot compare are compared by their contents.
+func TestEqual_Uncomparable(t *testing.T) {
+
+	original := map[string]any{"list": []int{1}, "map": map[string]any{"a": 1}, "text": "a"}
+
+	tests := map[string]struct {
+		other map[string]any
+		want  bool
+	}{
+		"same contents":      {map[string]any{"list": []int{1}, "map": map[string]any{"a": 1}, "text": "a"}, true},
+		"different slice":    {map[string]any{"list": []int{2}, "map": map[string]any{"a": 1}, "text": "a"}, false},
+		"different map":      {map[string]any{"list": []int{1}, "map": map[string]any{"a": 2}, "text": "a"}, false},
+		"slice versus value": {map[string]any{"list": "x", "map": map[string]any{"a": 1}, "text": "a"}, false},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			require.NotPanics(t, func() {
+				require.Equal(t, test.want, Equal(original, test.other))
+				require.Equal(t, !test.want, NotEqual(original, test.other))
+			})
+		})
+	}
+}
