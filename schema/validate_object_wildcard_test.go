@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -265,7 +266,20 @@ func TestValidateObject_Wildcard_RequiredUnreadableValue(t *testing.T) {
 
 	err := s.Validate(&mapof.Any{"list": []any{"a", "b"}})
 	require.NotNil(t, err)
-	require.Equal(t, "list: Required property is missing", derp.RootMessage(err))
+	require.Equal(t, "Property has the wrong type", derp.RootMessage(err))
+}
+
+// TestValidateObject_Wildcard_KeyStaysOutOfMessage confirms that a wildcard key, which comes
+// from the data, is never built into the message, and is bounded in the details
+func TestValidateObject_Wildcard_KeyStaysOutOfMessage(t *testing.T) {
+
+	s := New(Object{Wildcard: String{Required: true}})
+	longKey := strings.Repeat("k", maxPathLength+1)
+
+	err := s.Validate(&mapof.Any{longKey: []any{"a", "b"}})
+	require.NotNil(t, err)
+	require.NotContains(t, derp.RootMessage(err), "k")
+	require.NotContains(t, fmt.Sprintf("%+v", err), longKey)
 }
 
 // TestValidateObject_Wildcard_TypedMaps confirms that typed maps whose getters a scalar Wildcard

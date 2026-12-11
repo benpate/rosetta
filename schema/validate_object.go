@@ -34,16 +34,15 @@ func validate_Object(element Object, value any) (any, rewriteList, error) {
 		allowMissingKeys = mapTyper.IsMap()
 	}
 
-	// Validate each property IN THE SCHEMA ELEMENT (not the object)
-	// This allows us to ignore properties that are not covered by the schema,
-	// which facilitates partial updates and multiple, semi-overlapping schemas per object.
-	// Sorted names make the first error the same on every run.
+	// Validate each property IN THE SCHEMA ELEMENT (not the object), so that partial updates
+	// and semi-overlapping schemas ignore what they do not cover.  Sorted names make the first
+	// error the same on every run.
 	for _, key := range slices.Sorted(maps.Keys(element.Properties)) {
 
-		subElement := element.Properties[key]
+		subElement, isDeclared := element.Properties[key]
 
 		// RULE: A nil child is an undeclared property, so its value is neither read nor validated
-		if isNil(subElement) {
+		if !isDeclared || isNil(subElement) {
 			continue
 		}
 
@@ -117,8 +116,10 @@ func validate_ObjectWildcard(element Object, value any) (rewriteList, error) {
 		// unless the Wildcard is required
 		if err != nil {
 
+			// RULE: The message is fixed, because a wildcard key comes from the data and not the
+			// schema.  The key goes in the details, bounded as a path is.
 			if element.Wildcard.IsRequired() {
-				return nil, derp.Validation(key+": Required property is missing", key)
+				return nil, derp.Validation("Property has the wrong type", pathDetail(key))
 			}
 
 			continue
