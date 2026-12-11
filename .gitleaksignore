@@ -1,2 +1,5 @@
 # A planted value that the translate tests use to prove no error carries a secret
 9d788048b12cec5df6325e3da4566941df74f0ee:translate/secrets_test.go:generic-api-key:16
+
+# A planted value that the describe tests use to prove no description carries a secret
+645235cad76313419776a1bf0266156f015f7aff:internal/describe/describe_test.go:generic-api-key:21
