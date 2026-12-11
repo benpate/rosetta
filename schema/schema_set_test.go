@@ -3,6 +3,7 @@ package schema
 import (
 	"encoding/json"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -196,5 +197,54 @@ func TestSetAll_ParentBeforeChild(t *testing.T) {
 		other, err := s.Get(&object, "data.other")
 		require.NoError(t, err)
 		require.Equal(t, "kept", other)
+	}
+}
+
+// TestSetURLValues_LongListInIndexOrder confirms that a list of more than ten items beneath an
+// Any is filled in index order, so "tags.10" is never set before "tags.2"
+func TestSetURLValues_LongListInIndexOrder(t *testing.T) {
+
+	s := New(Object{Properties: ElementMap{"tags": Any{}}})
+	values := url.Values{}
+
+	for index := range 12 {
+		values.Set("tags."+strconv.Itoa(index), "tag"+strconv.Itoa(index))
+	}
+
+	// Repeat the call, because Go ranges over a map from a random start
+	for range 20 {
+		object := mapof.NewAny()
+		require.NoError(t, s.SetURLValues(&object, values))
+
+		tag, err := s.Get(&object, "tags.11")
+		require.NoError(t, err)
+		require.Equal(t, &[]string{"tag11"}, tag)
+	}
+}
+
+// TestComparePaths confirms the order that SetAll and SetURLValues set their paths in
+func TestComparePaths(t *testing.T) {
+
+	ordered := []string{
+		"",
+		"alpha",
+		"data",
+		"data.name",
+		"tags",
+		"tags.0",
+		"tags.2",
+		"tags.2.name",
+		"tags.10",
+		"tags.99999999999999999999999",
+		"tags.name",
+	}
+
+	for index := range ordered {
+		require.Zero(t, comparePaths(ordered[index], ordered[index]), ordered[index])
+
+		for later := index + 1; later < len(ordered); later++ {
+			require.Negative(t, comparePaths(ordered[index], ordered[later]), ordered[index]+" < "+ordered[later])
+			require.Positive(t, comparePaths(ordered[later], ordered[index]), ordered[later]+" > "+ordered[index])
+		}
 	}
 }

@@ -1,10 +1,8 @@
 package schema
 
 import (
-	"maps"
 	"net/url"
 	"reflect"
-	"slices"
 	"strings"
 
 	"github.com/benpate/derp"
@@ -57,15 +55,15 @@ func (schema Schema) Set(object any, path string, value any) error {
 	return SetProperty(schema.Element, object, path, restore(validated))
 }
 
-// SetAll sets every value in the object through Set, in path order, stopping at the first error, then
-// confirms the object's required-if conditions.
+// SetAll sets every value through Set, in path order with list indexes compared as numbers,
+// stopping at the first error, then confirms the object's required-if and valid-if conditions.
 func (schema Schema) SetAll(object any, values map[string]any) error {
 
 	const location = "schema.Schema.SetAll"
 
 	// Set each value in the schema.  Sorted paths make the first error the same on every run,
-	// and set a parent ("data") before its children ("data.name").
-	for _, path := range slices.Sorted(maps.Keys(values)) {
+	// set a parent ("data") before its children, and fill a list in index order.
+	for _, path := range sortedPaths(values) {
 
 		value := values[path]
 
@@ -89,15 +87,15 @@ func (schema Schema) SetAll(object any, values map[string]any) error {
 	return nil
 }
 
-// SetURLValues sets every form value in the object through Set, in path order, stopping at the first error,
-// then confirms the object's required-if conditions.
+// SetURLValues sets every form value through Set, in the same path order as SetAll, stopping at
+// the first error, then confirms the object's required-if and valid-if conditions.
 func (schema Schema) SetURLValues(object any, values url.Values) error {
 
 	const location = "schema.Schema.SetURLValues"
 
 	// Set each value in the schema.  Sorted paths make the first error the same on every run,
-	// and set a parent ("data") before its children ("data.name").
-	for _, path := range slices.Sorted(maps.Keys(values)) {
+	// set a parent ("data") before its children, and fill a list in index order.
+	for _, path := range sortedPaths(values) {
 
 		value := values[path]
 
@@ -136,6 +134,16 @@ func pathDetail(path string) string {
 func SetProperty(element Element, object any, path string, value any) (err error) {
 
 	const location = "schema.SetProperty"
+
+	// RULE: Each segment is one more level of recursion, and a stack overflow cannot be
+	// recovered, so this exported entry bounds the path as Set does
+	if hasTooManySegments(path) {
+		return derp.Validation("Field path is too deep", location, maxPathSegments)
+	}
+
+	if len(path) > maxPathLength {
+		return derp.Validation("Field path is too long", location, maxPathLength)
+	}
 
 	defer func() {
 		if recovered := recover(); recovered != nil {
