@@ -1,10 +1,14 @@
 package iterator
 
 import (
+	"encoding/json"
+	"math"
 	"sort"
 	"testing"
 	"testing/synctest"
+	"time"
 
+	"github.com/benpate/derp"
 	"github.com/stretchr/testify/require"
 )
 
@@ -189,4 +193,137 @@ func TestMapAndSlice_NegativeCount(t *testing.T) {
 		result := Slice(it, func() int { return 0 })
 		require.Equal(t, []int{1, 2, 3}, result)
 	})
+}
+
+// hugeCountIterator reports a count too large to allocate, as a broken iterator might.
+type hugeCountIterator struct {
+	*testIterator
+}
+
+// Count reports a count too large to allocate
+func (it hugeCountIterator) Count() int {
+	return math.MaxInt
+}
+
+// TestMapAndSlice_HugeCount proves that an iterator reporting a count too large to allocate is
+// still read in full, rather than panicking while sizing the result.
+func TestMapAndSlice_HugeCount(t *testing.T) {
+
+	require.NotPanics(t, func() {
+		it := hugeCountIterator{newTestIterator(1, 2, 3)}
+		result := Map(it, func(value int) int { return value * 2 })
+		require.Equal(t, []int{2, 4, 6}, result)
+	})
+
+	require.NotPanics(t, func() {
+		it := hugeCountIterator{newTestIterator(1, 2, 3)}
+		result := Slice(it, func() int { return 0 })
+		require.Equal(t, []int{1, 2, 3}, result)
+	})
+}
+
+// panickingIterator panics on every call to Next, as a broken database cursor might.
+type panickingIterator struct {
+	*testIterator
+}
+
+// Next panics, as a broken cursor might
+func (it panickingIterator) Next(any) bool {
+	panic(plantedSecret)
+}
+
+// plantedSecret is a panic value that must never reach a reported error
+const plantedSecret = "planted-secret"
+
+// captureReporter sends every reported error to a channel, so a test can wait for one
+type captureReporter struct {
+	errors chan error
+}
+
+// Report implements the derp.Reporter interface
+func (reporter captureReporter) Report(err error) {
+	reporter.errors <- err
+}
+
+// captureReports replaces derp's reporters for the length of the test, and returns the reported errors
+func captureReports(t *testing.T) <-chan error {
+
+	t.Helper()
+
+	previous := derp.Reporters()
+	reporter := captureReporter{errors: make(chan error, 16)}
+	derp.SetReporters(reporter)
+
+	t.Cleanup(func() {
+		derp.SetReporters(previous...)
+	})
+
+	return reporter.errors
+}
+
+// requireRecoveredPanic waits for one reported panic, and checks that it names the location but not the value
+func requireRecoveredPanic(t *testing.T, reports <-chan error, location string) {
+
+	t.Helper()
+
+	select {
+
+	case err := <-reports:
+		require.Equal(t, location, derp.Location(err))
+
+		encoded, marshalErr := json.Marshal(err)
+		require.NoError(t, marshalErr)
+		require.NotContains(t, string(encoded), plantedSecret)
+
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "No panic was reported", location)
+	}
+}
+
+// TestMap_NilArguments proves that a nil Iterator or fn returns an empty slice
+func TestMap_NilArguments(t *testing.T) {
+
+	require.Equal(t, []int{}, Map[int, int](nil, nil))
+	require.Equal(t, []int{}, Map[int](nil, func(value int) int { return value }))
+	require.Equal(t, []int{}, Map[int, int](newTestIterator(1, 2, 3), nil))
+}
+
+// TestSlice_NilArguments proves that a nil Iterator or constructor returns an empty slice
+func TestSlice_NilArguments(t *testing.T) {
+
+	require.Equal(t, []int{}, Slice[int](nil, func() int { return 0 }))
+	require.Equal(t, []int{}, Slice[int](newTestIterator(1, 2, 3), nil))
+}
+
+// TestChannel_NilArguments proves that a nil Iterator or constructor returns a closed channel
+func TestChannel_NilArguments(t *testing.T) {
+
+	require.Empty(t, drain(Channel[int](nil, func() int { return 0 })))
+	require.Empty(t, drain(Channel[int](newTestIterator(1, 2, 3), nil)))
+	require.Empty(t, drain(ChannelWithCancel[int](nil, func() int { return 0 }, nil)))
+	require.Empty(t, drain(ChannelWithCancel[int](newTestIterator(1, 2, 3), nil, nil)))
+}
+
+// TestChannel_PanickingIterator proves that an Iterator that panics closes the channel and is reported
+func TestChannel_PanickingIterator(t *testing.T) {
+
+	reports := captureReports(t)
+
+	require.Empty(t, drain(Channel(panickingIterator{newTestIterator(1)}, func() int { return 0 })))
+	requireRecoveredPanic(t, reports, "iterator.Channel")
+
+	require.Empty(t, drain(ChannelWithCancel(panickingIterator{newTestIterator(1)}, func() int { return 0 }, nil)))
+	requireRecoveredPanic(t, reports, "iterator.ChannelWithCancel")
+}
+
+// drain reads every value from a channel until it closes
+func drain[T any](channel <-chan T) []T {
+
+	result := make([]T, 0)
+
+	for value := range channel {
+		result = append(result, value)
+	}
+
+	return result
 }
