@@ -68,6 +68,12 @@ func (x Int) GetIntOK(key string) (int, bool) {
 // SetInt stores a non-zero value at the key (deleting the key when the value is zero to keep the map sparse),
 // allocating the map first if it is nil.
 func (x *Int) SetInt(key string, value int) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -79,6 +85,12 @@ func (x *Int) SetInt(key string, value int) bool {
 
 // Remove deletes the key from the map.
 func (x *Int) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	delete(*x, key)
 	return true

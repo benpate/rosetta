@@ -68,6 +68,12 @@ func (x Int64) GetInt64OK(key string) (int64, bool) {
 // SetInt64 stores a non-zero value at the key (deleting the key when the value is zero to keep the map sparse),
 // allocating the map first if it is nil.
 func (x *Int64) SetInt64(key string, value int64) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -79,6 +85,12 @@ func (x *Int64) SetInt64(key string, value int64) bool {
 
 // Remove deletes the key from the map.
 func (x *Int64) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	delete(*x, key)
 	return true

@@ -172,6 +172,12 @@ func (x Any) GetTimeOK(key string) (value time.Time, ok bool) {
 
 // SetAny stores a non-zero value at the key (deleting the key when the value is zero to keep the map sparse).
 func (x *Any) SetAny(key string, value any) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if compare.IsZero(value) {
 		delete(*x, key)
@@ -183,6 +189,12 @@ func (x *Any) SetAny(key string, value any) bool {
 
 // SetBool stores a bool value at the key.
 func (x *Any) SetBool(key string, value bool) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	(*x)[key] = value
 	return true
@@ -190,6 +202,12 @@ func (x *Any) SetBool(key string, value bool) bool {
 
 // SetFloat stores a non-zero float64 at the key (deleting the key when the value is zero).
 func (x *Any) SetFloat(key string, value float64) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -201,6 +219,12 @@ func (x *Any) SetFloat(key string, value float64) bool {
 
 // SetInt stores a non-zero int at the key (deleting the key when the value is zero).
 func (x *Any) SetInt(key string, value int) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -212,6 +236,12 @@ func (x *Any) SetInt(key string, value int) bool {
 
 // SetInt64 stores a non-zero int64 at the key (deleting the key when the value is zero).
 func (x *Any) SetInt64(key string, value int64) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -223,6 +253,12 @@ func (x *Any) SetInt64(key string, value int64) bool {
 
 // SetString stores a non-empty string at the key (deleting the key when the value is empty).
 func (x *Any) SetString(key string, value string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == "" {
 		delete(*x, key)
@@ -235,12 +271,19 @@ func (x *Any) SetString(key string, value string) bool {
 // SetValue replaces the entire map with the provided value, if it can be converted to a mapof.Any.
 func (x *Any) SetValue(value any) error {
 
+	const location = "mapof.Any.SetValue"
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	if mapOfAny, ok := MapOfAny(value); ok {
 		*x = mapOfAny
 		return nil
 	}
 
-	return derp.Internal("mapof.Any.SetValue", "Cannot convert value to mapof.Any", typeName(value))
+	return derp.Internal(location, "Cannot convert value to mapof.Any", typeName(value))
 }
 
 // makeNotNil allocates the backing map if the receiver currently points to a nil map.
@@ -263,6 +306,14 @@ func (x Any) GetPointer(key string) (any, bool) {
 // SetKey stores the value under the key exactly as given, including a zero value (implements
 // the schema KeySetter interface).
 func (x *Any) SetKey(key string, value any) error {
+
+	const location = "mapof.Any.SetKey"
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	x.makeNotNil()
 	(*x)[key] = value
 	return nil
@@ -270,6 +321,12 @@ func (x *Any) SetKey(key string, value any) error {
 
 // Remove deletes the key from the map.
 func (x *Any) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	delete(*x, key)
 	return true

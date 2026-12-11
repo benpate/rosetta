@@ -60,10 +60,17 @@ func (object Object[T]) GetPointer(name string) (any, bool) {
 // (implements the schema KeySetter interface).
 func (object *Object[T]) SetKey(key string, value any) error {
 
+	const location = "mapof.Object.SetKey"
+
+	// RULE: A nil receiver has no map to change
+	if object == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	typed, ok := value.(T)
 
 	if !ok {
-		return derp.Internal("mapof.Object.SetKey", "Invalid type", key, fmt.Sprintf("%T", value))
+		return derp.Internal(location, "Invalid type", key, fmt.Sprintf("%T", value))
 	}
 
 	object.makeNotNil()
@@ -73,6 +80,12 @@ func (object *Object[T]) SetKey(key string, value any) error {
 
 // Remove deletes the key from the map.
 func (object *Object[T]) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if object == nil {
+		return false
+	}
+
 	object.makeNotNil()
 	delete(*object, key)
 	return true

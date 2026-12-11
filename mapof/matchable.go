@@ -30,9 +30,21 @@ func NewMatchable[T Matcher]() Matchable[T] {
 
 // Match returns a new map containing all elements that match the given expression.
 func (m Matchable[T]) Match(expression exp.Expression) Matchable[T] {
+
 	result := make(Matchable[T])
 
+	// RULE: A nil expression matches nothing
+	if expression == nil {
+		return result
+	}
+
 	for key, value := range m {
+
+		// RULE: A nil item has no receiver to call Match on, so it matches nothing
+		if isNilMatcher(value) {
+			continue
+		}
+
 		if expression.Match(value.Match) {
 			result[key] = value
 		}
@@ -43,13 +55,39 @@ func (m Matchable[T]) Match(expression exp.Expression) Matchable[T] {
 // MatchOne returns an element that matches the given expression (an arbitrary one when several match),
 // along with a boolean indicating if a match was found.
 func (m Matchable[T]) MatchOne(expression exp.Expression) (T, bool) {
+
+	var empty T
+
+	// RULE: A nil expression matches nothing
+	if expression == nil {
+		return empty, false
+	}
+
 	for _, value := range m {
+
+		// RULE: A nil item has no receiver to call Match on, so it matches nothing
+		if isNilMatcher(value) {
+			continue
+		}
+
 		if expression.Match(value.Match) {
 			return value, true
 		}
 	}
-	var empty T
+
 	return empty, false
+}
+
+// isNilMatcher returns TRUE if the item is a nil pointer or a nil interface.
+func isNilMatcher[T Matcher](item T) bool {
+
+	// Only these kinds are boxed, because boxing them never allocates
+	switch reflect.TypeFor[T]().Kind() {
+	case reflect.Pointer, reflect.Interface:
+		return compare.IsNil(any(item))
+	}
+
+	return false
 }
 
 /******************************************
@@ -125,6 +163,12 @@ func (m *Matchable[T]) makeNotNil() {
 
 // Remove deletes the key from the map.
 func (m *Matchable[T]) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if m == nil {
+		return false
+	}
+
 	m.makeNotNil()
 	delete(*m, key)
 	return true

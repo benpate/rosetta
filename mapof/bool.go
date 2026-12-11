@@ -69,6 +69,12 @@ func (x Bool) GetBoolOK(key string) (bool, bool) {
 
 // SetBool stores the value at the key, allocating the map first if it is nil.
 func (x *Bool) SetBool(key string, value bool) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	(*x)[key] = value
 	return true
@@ -76,6 +82,12 @@ func (x *Bool) SetBool(key string, value bool) bool {
 
 // Remove deletes the key from the map.
 func (x *Bool) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	delete(*x, key)
 	return true

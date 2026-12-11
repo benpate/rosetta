@@ -68,6 +68,12 @@ func (x Float) GetFloatOK(key string) (float64, bool) {
 // SetFloat stores a non-zero value at the key (deleting the key when the value is zero to keep the map sparse),
 // allocating the map first if it is nil.
 func (x *Float) SetFloat(key string, value float64) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -79,6 +85,12 @@ func (x *Float) SetFloat(key string, value float64) bool {
 
 // Remove deletes the key from the map.
 func (x *Float) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	delete(*x, key)
 	return true

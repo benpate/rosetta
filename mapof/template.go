@@ -58,6 +58,11 @@ func (x *Template) UnmarshalJSON(data []byte) error {
 
 	const location = "mapof.Template.UnmarshalJSON"
 
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	var value map[string]any
 
 	if err := json.Unmarshal(data, &value); err != nil {
@@ -334,6 +339,11 @@ func (x Template) evaluateAny(key string, data any) (any, bool) {
 // string.
 func (x *Template) SetAny(key string, value any) bool {
 
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 
 	if compare.IsZero(value) {
@@ -347,6 +357,12 @@ func (x *Template) SetAny(key string, value any) bool {
 
 // SetBool stores a bool value at the key.
 func (x *Template) SetBool(key string, value bool) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	(*x)[key] = value
 	return true
@@ -354,6 +370,12 @@ func (x *Template) SetBool(key string, value bool) bool {
 
 // SetFloat stores a non-zero float64 at the key (deleting the key when the value is zero).
 func (x *Template) SetFloat(key string, value float64) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -365,6 +387,12 @@ func (x *Template) SetFloat(key string, value float64) bool {
 
 // SetInt stores a non-zero int at the key (deleting the key when the value is zero).
 func (x *Template) SetInt(key string, value int) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -376,6 +404,12 @@ func (x *Template) SetInt(key string, value int) bool {
 
 // SetInt64 stores a non-zero int64 at the key (deleting the key when the value is zero).
 func (x *Template) SetInt64(key string, value int64) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	if value == 0 {
 		delete(*x, key)
@@ -387,6 +421,11 @@ func (x *Template) SetInt64(key string, value int64) bool {
 
 // SetString stores a non-empty string at the key (deleting it when empty), compiling a template.
 func (x *Template) SetString(key string, value string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
 
 	x.makeNotNil()
 
@@ -404,6 +443,11 @@ func (x *Template) SetString(key string, value string) bool {
 func (x *Template) SetValue(value any) error {
 
 	const location = "mapof.Template.SetValue"
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
 
 	mapOfAny, ok := MapOfAny(value)
 
@@ -435,6 +479,14 @@ func (x Template) GetPointer(key string) (any, bool) {
 // SetKey stores the value under the key, including a zero value, compiling a string that holds
 // a template (implements the schema KeySetter interface).
 func (x *Template) SetKey(key string, value any) error {
+
+	const location = "mapof.Template.SetKey"
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return derp.Internal(location, "Receiver must not be nil")
+	}
+
 	x.makeNotNil()
 	(*x)[key] = wrapTemplate(value)
 	return nil
@@ -442,6 +494,12 @@ func (x *Template) SetKey(key string, value any) error {
 
 // Remove deletes the key from the map.
 func (x *Template) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	delete(*x, key)
 	return true

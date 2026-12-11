@@ -71,6 +71,12 @@ func (x String) GetStringOK(key string) (string, bool) {
 // SetString stores a non-empty value at the key (deleting the key when the value is empty to keep the map sparse),
 // allocating the map first if it is nil.
 func (x *String) SetString(key string, value string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 
 	if value == "" {
@@ -83,6 +89,12 @@ func (x *String) SetString(key string, value string) bool {
 
 // Remove deletes the key from the map.
 func (x *String) Remove(key string) bool {
+
+	// RULE: A nil receiver has no map to change
+	if x == nil {
+		return false
+	}
+
 	x.makeNotNil()
 	delete(*x, key)
 	return true
