@@ -394,98 +394,6 @@ func TestTemplate_JSON_Invalid(t *testing.T) {
 	require.Equal(t, "{{.ID | nosuchfunc}}", value["a"])
 }
 
-// cloneTestItem is a struct stored inside a slice option, as form.LookupCode is
-type cloneTestItem struct {
-	Label string
-}
-
-// newCloneTestTemplate returns a map holding every kind of value a form option can hold
-func newCloneTestTemplate(t *testing.T) Template {
-
-	t.Helper()
-
-	return ParseTemplate(map[string]any{
-		"validator": "/v?id={{.ID}}",
-		"rows":      6,
-		"rules":     map[string]any{"width": 800, "types": []any{"webp"}, "empty": nil},
-		"enum":      []cloneTestItem{{Label: "one"}, {Label: "two"}},
-		"list":      []any{"a", map[string]any{"key": "value"}, nil},
-		"strings":   String{"key": "value"},
-		"nilMap":    map[string]any(nil),
-		"nilSlice":  []string(nil),
-	})
-}
-
-// TestTemplate_Clone requires that a clone equals its original, and that changing it at any
-// depth leaves the original unchanged
-func TestTemplate_Clone(t *testing.T) {
-
-	original := newCloneTestTemplate(t)
-	clone := original.Clone()
-	require.Equal(t, newCloneTestTemplate(t).MapOfAny(), clone.MapOfAny())
-
-	clone["rows"] = 7
-	clone["added"] = true
-	clone["rules"].(map[string]any)["width"] = 1
-	clone["rules"].(map[string]any)["types"].([]any)[0] = "png"
-	clone["enum"].([]cloneTestItem)[0].Label = "changed"
-	clone["list"].([]any)[1].(map[string]any)["key"] = "changed"
-	clone["strings"].(String)["key"] = "changed"
-
-	require.Equal(t, newCloneTestTemplate(t).MapOfAny(), original.MapOfAny())
-}
-
-// TestTemplate_Clone_Types requires that every value keeps its type, nil entries stay present,
-// and nil containers stay nil
-func TestTemplate_Clone_Types(t *testing.T) {
-
-	clone := newCloneTestTemplate(t).Clone()
-
-	require.IsType(t, []cloneTestItem{}, clone["enum"])
-	require.IsType(t, String{}, clone["strings"])
-
-	value, exists := clone["rules"].(map[string]any)["empty"]
-	require.True(t, exists)
-	require.Nil(t, value)
-	require.Nil(t, clone["list"].([]any)[2])
-
-	require.Nil(t, clone["nilMap"].(map[string]any))
-	require.Nil(t, clone["nilSlice"].([]string))
-}
-
-// TestTemplate_Clone_SharesTemplates requires that a compiled template is shared, and still renders
-func TestTemplate_Clone_SharesTemplates(t *testing.T) {
-
-	clone := newCloneTestTemplate(t).Clone()
-
-	require.True(t, clone["validator"].(loose.Template).IsTemplate())
-
-	result, err := clone.Evaluate("validator", templateData{ID: "123"})
-	require.NoError(t, err)
-	require.Equal(t, "/v?id=123", result)
-}
-
-// TestTemplate_Clone_Empty requires that nil and empty maps clone as they are
-func TestTemplate_Clone_Empty(t *testing.T) {
-
-	var nilMap Template
-	require.Nil(t, nilMap.Clone())
-
-	empty := NewTemplate()
-	clone := empty.Clone()
-	require.NotNil(t, clone)
-	clone["key"] = "value"
-	require.Empty(t, empty)
-}
-
-// TestTemplate_Clone_Pointer pins that a pointer is shared, because Clone copies only maps and slices
-func TestTemplate_Clone_Pointer(t *testing.T) {
-
-	shared := &[]string{"original"}
-	clone := Template{"pointer": shared}.Clone()
-	require.Same(t, shared, clone["pointer"])
-}
-
 // TestTemplate_Evaluate_Repeated requires that evaluating a Go literal repeatedly renders the
 // same result, and leaves the map itself unchanged
 func TestTemplate_Evaluate_Repeated(t *testing.T) {
@@ -510,7 +418,7 @@ func TestTemplate_Evaluate_Concurrent(t *testing.T) {
 		"class": "wide",
 	}
 
-	results := make(chan bool, 150)
+	results := make(chan bool, 100)
 
 	var wait sync.WaitGroup
 	for index := range 50 {
@@ -523,10 +431,6 @@ func TestTemplate_Evaluate_Concurrent(t *testing.T) {
 
 		wait.Go(func() {
 			results <- shared.GetString("class", nil) == "wide"
-		})
-
-		wait.Go(func() {
-			results <- shared.Clone().GetString("url", nil) == "/cache/concurrent/{{.ID}}"
 		})
 	}
 

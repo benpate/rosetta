@@ -114,4 +114,4 @@ The listed types are why the two switches are long: reflection costs more than t
 
 ## deep imports mapof and sliceof
 
-**Neither `mapof` nor `sliceof` may import `deep`,** which would be a cycle. `mapof.Template.Clone` keeps its own `deepCopy` for that reason.
+**Neither `mapof` nor `sliceof` may import `deep`,** which would be a cycle.
