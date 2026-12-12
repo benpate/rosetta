@@ -267,7 +267,7 @@ func (s *MapOfAny) SetValue(value any) error {
 		return nil
 	}
 
-	return derp.Internal(location, "Unable to convert value to Map", typeName(value))
+	return derp.BadRequest(location, "Unable to convert value to Map", typeName(value))
 }
 
 // Remove deletes the element identified by the key index.
