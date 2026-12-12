@@ -159,9 +159,7 @@ func isMatchingField(field reflect.StructField, match Matcher) bool {
 	for _, key := range []string{"json", "bson"} {
 
 		// The name is the part of the tag before its first comma
-		name, _, _ := strings.Cut(field.Tag.Get(key), ",")
-
-		if (name != "") && (name != "-") && match(name) {
+		if name, _, _ := strings.Cut(field.Tag.Get(key), ","); (name != "") && (name != "-") && match(name) {
 			return true
 		}
 	}

@@ -194,10 +194,8 @@ func baseTypeOk(reflectValue reflect.Value, depth int) (any, bool) {
 func baseUint(value reflect.Value) any {
 
 	unsigned := value.Uint()
-	isWide := (value.Kind() == reflect.Uint64) || (value.Kind() == reflect.Uintptr)
-
 	// A uint32 or uint does not fit a 32-bit int once it passes MaxInt32, so it widens instead
-	if !isWide && (unsigned <= math.MaxInt) {
+	if isWide := (value.Kind() == reflect.Uint64) || (value.Kind() == reflect.Uintptr); !isWide && (unsigned <= math.MaxInt) {
 		return int(unsigned) // #nosec G115 -- guarded on this line: the value is at most MaxInt
 	}
 

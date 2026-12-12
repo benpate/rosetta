@@ -51,10 +51,8 @@ func (schema Schema) Append(object any, path string, value any) error {
 // copyOfList returns a pointer to a shallow copy of a list, whether the list arrives by value or by pointer
 func copyOfList(value any) any {
 
-	reflected := reflect.ValueOf(value)
-
 	// A list that arrives by pointer is copied from the list it points to
-	if (reflected.Kind() == reflect.Pointer) && !reflected.IsNil() {
+	if reflected := reflect.ValueOf(value); (reflected.Kind() == reflect.Pointer) && !reflected.IsNil() {
 		return pointer.To(reflected.Elem().Interface())
 	}
 

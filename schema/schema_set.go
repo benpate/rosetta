@@ -141,6 +141,7 @@ func SetProperty(element Element, object any, path string, value any) (err error
 		return derp.Validation("Field path is too deep", location, maxPathSegments)
 	}
 
+	// RULE: The errors below repeat the path, so its length is bounded here, as in Set
 	if len(path) > maxPathLength {
 		return derp.Validation("Field path is too long", location, maxPathLength)
 	}

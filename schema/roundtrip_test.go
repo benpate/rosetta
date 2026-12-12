@@ -208,8 +208,13 @@ func TestObject_UnmarshalMap_RequiredDefault(t *testing.T) {
 	var object Object
 	require.NoError(t, object.UnmarshalMap(data))
 
-	require.True(t, object.Properties["silent"].IsRequired())
-	require.False(t, object.Properties["optional"].IsRequired())
+	silent, isDeclared := object.Properties["silent"]
+	require.True(t, isDeclared)
+	require.True(t, silent.IsRequired())
+
+	optional, isDeclared := object.Properties["optional"]
+	require.True(t, isDeclared)
+	require.False(t, optional.IsRequired())
 
 	// A property whose map is nil is skipped, and does not panic
 	require.NotPanics(t, func() {

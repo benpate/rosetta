@@ -203,7 +203,10 @@ func TestNewTypedChild(t *testing.T) {
 
 	pointers := mapof.Object[*mapof.Any]{}
 	require.NoError(t, SetProperty(element, &pointers, "child.name", "v"))
-	require.Equal(t, mapof.Any{"name": "v"}, *pointers["child"])
+	childPointer, isSet := pointers["child"]
+	require.True(t, isSet)
+	require.NotNil(t, childPointer)
+	require.Equal(t, mapof.Any{"name": "v"}, *childPointer)
 
 	strings := mapof.Object[string]{}
 	err := SetProperty(element, &strings, "child.name", "v")

@@ -271,9 +271,7 @@ func FuzzStringIsExactFloat64_LargeWholeNumbers(f *testing.F) {
 
 			// Oracle 1: the float64, read as an exact integer, is the number that was written
 			held, accuracy := big.NewFloat(math.Abs(parsed)).Int(nil)
-			want := (accuracy == big.Exact) && (held.Cmp(number) == 0)
-
-			if result != want {
+			if want := (accuracy == big.Exact) && (held.Cmp(number) == 0); result != want {
 				t.Fatalf("stringIsExactFloat64(%q, %v) = %v, but exact arithmetic reports %v", original, parsed, result, want)
 			}
 
