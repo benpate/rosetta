@@ -12,3 +12,4 @@ Generic, slice-backed types (`sliceof.Any`, `sliceof.Int`, `sliceof.Float`, `sli
 - **A nil predicate matches nothing.** `Filter` returns an empty slice, `Find` returns `(zero, false)`, and `Contains(func)` on `MapOfAny`, `MapOfString`, and `Object[T]` returns FALSE.
 - **`Any` compares values that `==` cannot compare by their contents.** `Contains`, `ContainsInterface`, `ContainsAny`, `ContainsAll`, and `Equal` follow [slice](../slice/)'s rule, so `Any{[]int{1}}.Contains([]int{1})` is TRUE.
 - **The `Any` and `Object[T]` groupers read a nil pointer element as an empty field,** because it has no receiver to call `GetStringOK` on. An element without `GetStringOK` still makes `IsHeader` and `IsFooter` FALSE.
+- **`Clone` exists only on the scalar types (`Int`, `Float`, and `String`),** where one `slices.Clone` copies everything. A `Clone` on a type that holds maps, slices, or `T` must copy deeply, so do not add a shallow one.

@@ -2,6 +2,7 @@ package sliceof
 
 import (
 	"iter"
+	"slices"
 	"strconv"
 
 	"github.com/benpate/derp"
@@ -29,6 +30,11 @@ func NewFloat(values ...float64) Float {
 // Length returns the number of elements in the slice
 func (x Float) Length() int {
 	return len(x)
+}
+
+// Clone returns a copy of this slice that shares no memory with the original.  A nil slice stays nil.
+func (x Float) Clone() Float {
+	return slices.Clone(x)
 }
 
 // IsLength returns TRUE if the slice contains exactly "length" elements

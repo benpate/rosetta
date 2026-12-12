@@ -2,6 +2,7 @@ package sliceof
 
 import (
 	"iter"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -28,6 +29,11 @@ func NewString(values ...string) String {
 // Length returns the number of elements in the slice
 func (x String) Length() int {
 	return len(x)
+}
+
+// Clone returns a copy of this slice that shares no memory with the original.  A nil slice stays nil.
+func (x String) Clone() String {
+	return slices.Clone(x)
 }
 
 // IsLength returns TRUE if the slice contains exactly "length" elements

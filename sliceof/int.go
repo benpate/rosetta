@@ -2,6 +2,7 @@ package sliceof
 
 import (
 	"iter"
+	"slices"
 	"strconv"
 
 	"github.com/benpate/derp"
@@ -29,6 +30,11 @@ func NewInt(values ...int) Int {
 // Length returns the number of elements in the slice
 func (x Int) Length() int {
 	return len(x)
+}
+
+// Clone returns a copy of this slice that shares no memory with the original.  A nil slice stays nil.
+func (x Int) Clone() Int {
+	return slices.Clone(x)
 }
 
 // IsLength returns TRUE if the slice contains exactly "length" elements
