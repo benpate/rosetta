@@ -2,7 +2,7 @@ package equal
 
 import "reflect"
 
-// Comparer compares two values of type T with ==, and with reflect.DeepEqual where == panics.
+// Comparer compares two values of type T with ==, and by contents where == panics.
 type Comparer[T comparable] struct {
 	guarded bool // TRUE when a value of T can hold a type that == cannot compare
 }
@@ -39,14 +39,14 @@ func mayHoldUncomparable(valueType reflect.Type) bool {
 	return false
 }
 
-// guardedEqual compares two values with ==, and with reflect.DeepEqual when == panics.
+// guardedEqual compares two values with ==, and with equalValues when == panics.
 func guardedEqual[T comparable](a T, b T) (result bool) {
 
 	// RULE: Two values that == cannot compare are compared by their contents instead.
 	// A guard would need reflect on every call, which allocates; recover does not.
 	defer func() {
 		if recover() != nil {
-			result = reflect.DeepEqual(a, b)
+			result = equalValues(a, b)
 		}
 	}()
 

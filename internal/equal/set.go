@@ -1,12 +1,16 @@
 package equal
 
-import "reflect"
+import (
+	"hash/maphash"
+	"reflect"
+)
 
 // Set records values of type T, including values that no Go map can hold as a key.
 type Set[T comparable] struct {
-	guarded bool       // TRUE when a value of T can hold a type that a map cannot hash
-	hashed  map[T]bool // Every value that a map can hold
-	others  []T        // Every other value, compared one at a time
+	guarded bool           // TRUE when a value of T can hold a type that a map cannot hash
+	hashed  map[T]bool     // Every value that a map can hold
+	seed    maphash.Seed   // The seed for hashing every other value
+	others  map[uint64][]T // Every other value, by its hashValue
 }
 
 // NewSet returns an empty Set for type T.
@@ -14,6 +18,8 @@ func NewSet[T comparable]() Set[T] {
 	return Set[T]{
 		guarded: mayHoldUncomparable(reflect.TypeFor[T]()),
 		hashed:  make(map[T]bool),
+		seed:    maphash.MakeSeed(),
+		others:  make(map[uint64][]T),
 	}
 }
 
@@ -63,15 +69,17 @@ func (set *Set[T]) tryAddHashed(value T) (added bool, hashable bool) {
 }
 
 // addOther adds a value that no map can hold, and returns FALSE if an equal value was
-// already there.
+// already there.  Only values with the same hash are compared.
 func (set *Set[T]) addOther(value T) bool {
 
-	for _, other := range set.others {
-		if reflect.DeepEqual(value, other) {
+	hash := hashValue(set.seed, value)
+
+	for _, other := range set.others[hash] {
+		if equalValues(value, other) {
 			return false
 		}
 	}
 
-	set.others = append(set.others, value)
+	set.others[hash] = append(set.others[hash], value)
 	return true
 }
