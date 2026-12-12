@@ -7,3 +7,6 @@ const maxDepth = 10_000
 // maxPreallocate is the largest capacity reserved up front for a list whose length an ArrayGetter
 // reports, because make() panics on a capacity too large to allocate.
 const maxPreallocate = 1024
+
+// maxReaderBytes is the most that StringOk reads from an io.Reader, which bounds its allocation
+const maxReaderBytes = 10 << 20

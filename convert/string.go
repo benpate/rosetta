@@ -139,7 +139,12 @@ func stringOk(value any, defaultValue string, depth int) (string, bool) {
 	case io.Reader:
 		var buffer bytes.Buffer
 
-		if _, err := io.Copy(&buffer, v); err != nil {
+		// RULE: A reader may never end, so at most maxReaderBytes are read, and a longer one fails
+		if _, err := io.Copy(&buffer, io.LimitReader(v, maxReaderBytes+1)); err != nil {
+			return defaultValue, false
+		}
+
+		if buffer.Len() > maxReaderBytes {
 			return defaultValue, false
 		}
 

@@ -44,6 +44,18 @@ func TestStringOk_Reader(t *testing.T) {
 	require.Equal(t, "from reader", result)
 }
 
+// TestStringOk_ReaderTooLong proves that a reader longer than maxReaderBytes returns the default
+func TestStringOk_ReaderTooLong(t *testing.T) {
+
+	result, ok := StringOk(strings.NewReader(strings.Repeat("a", maxReaderBytes)), "default")
+	require.True(t, ok)
+	require.Len(t, result, maxReaderBytes)
+
+	result, ok = StringOk(strings.NewReader(strings.Repeat("a", maxReaderBytes+1)), "default")
+	require.False(t, ok)
+	require.Equal(t, "default", result)
+}
+
 func TestMapOfIntOk_AllTypes(t *testing.T) {
 
 	{
