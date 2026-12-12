@@ -202,3 +202,30 @@ func TestAlgorithms_AllDelimiters(t *testing.T) {
 	check("slash", BySlash("a", "b", "c", "d"))
 	check("space", BySpace("a", "b", "c", "d"))
 }
+
+// TestAlgorithms_NilList proves that every helper returns empty items for a nil List
+func TestAlgorithms_NilList(t *testing.T) {
+
+	require.NotPanics(t, func() {
+		require.Empty(t, Second(nil))
+		require.Empty(t, Third(nil))
+
+		first, second := First2(nil)
+		require.Empty(t, first+second)
+
+		first, second, third := First3(nil)
+		require.Empty(t, first+second+third)
+
+		first, second, third, fourth := First4(nil)
+		require.Empty(t, first+second+third+fourth)
+
+		last, last2 := Last2(nil)
+		require.Empty(t, last+last2)
+
+		last, last2, last3 := Last3(nil)
+		require.Empty(t, last+last2+last3)
+
+		last, last2, last3, last4 := Last4(nil)
+		require.Empty(t, last+last2+last3+last4)
+	})
+}
