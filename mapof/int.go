@@ -1,6 +1,10 @@
 package mapof
 
-import "github.com/benpate/rosetta/maps"
+import (
+	stdmaps "maps"
+
+	"github.com/benpate/rosetta/maps"
+)
 
 // Int is a map of string keys to int values with typed accessors.
 type Int map[string]int
@@ -17,6 +21,11 @@ func NewInt() Int {
 // Length returns the number of elements in the map
 func (x Int) Length() int {
 	return len(x)
+}
+
+// Clone returns a copy of this map that shares no memory with the original.  A nil map stays nil.
+func (x Int) Clone() Int {
+	return stdmaps.Clone(x)
 }
 
 // Keys returns the map's keys in sorted order.

@@ -1,6 +1,8 @@
 package mapof
 
 import (
+	stdmaps "maps"
+
 	"github.com/benpate/rosetta/convert"
 	"github.com/benpate/rosetta/maps"
 )
@@ -20,6 +22,11 @@ func NewString() String {
 // Length returns the number of elements in the map
 func (x String) Length() int {
 	return len(x)
+}
+
+// Clone returns a copy of this map that shares no memory with the original.  A nil map stays nil.
+func (x String) Clone() String {
+	return stdmaps.Clone(x)
 }
 
 // Keys returns the map's keys in sorted order.

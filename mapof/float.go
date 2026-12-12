@@ -1,6 +1,10 @@
 package mapof
 
-import "github.com/benpate/rosetta/maps"
+import (
+	stdmaps "maps"
+
+	"github.com/benpate/rosetta/maps"
+)
 
 // Float is a map of string keys to float64 values with typed accessors.
 type Float map[string]float64
@@ -17,6 +21,11 @@ func NewFloat() Float {
 // Length returns the number of elements in the map
 func (x Float) Length() int {
 	return len(x)
+}
+
+// Clone returns a copy of this map that shares no memory with the original.  A nil map stays nil.
+func (x Float) Clone() Float {
+	return stdmaps.Clone(x)
 }
 
 // Keys returns the map's keys in sorted order.

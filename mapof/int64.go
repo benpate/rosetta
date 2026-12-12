@@ -1,6 +1,10 @@
 package mapof
 
-import "github.com/benpate/rosetta/maps"
+import (
+	stdmaps "maps"
+
+	"github.com/benpate/rosetta/maps"
+)
 
 // Int64 is a map of string keys to int64 values with typed accessors.
 type Int64 map[string]int64
@@ -17,6 +21,11 @@ func NewInt64() Int64 {
 // Length returns the number of elements in the map
 func (x Int64) Length() int {
 	return len(x)
+}
+
+// Clone returns a copy of this map that shares no memory with the original.  A nil map stays nil.
+func (x Int64) Clone() Int64 {
+	return stdmaps.Clone(x)
 }
 
 // Keys returns the map's keys in sorted order.
