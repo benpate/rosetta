@@ -26,17 +26,19 @@ func newAppendRunner(append any, target string) appendRunner {
 }
 
 // Execute implements the Runner interface
-func (runner appendRunner) Execute(_ schema.Schema, _ any, targetSchema schema.Schema, targteObject any) error {
+func (runner appendRunner) Execute(_ schema.Schema, _ any, targetSchema schema.Schema, targetObject any) error {
+
+	const location = "rosetta.translate.appendRunner.Execute"
 
 	// Append a copy, because this rule is shared by every caller
 	value, err := copyValue(runner.Append)
 
 	if err != nil {
-		return derp.Wrap(err, "rosetta.translate.appendRunner.Execute", "Copying value", runner.Target)
+		return derp.Wrap(err, location, "Copying value", runner.Target)
 	}
 
-	if err := targetSchema.Append(targteObject, runner.Target, value); err != nil {
-		return derp.Wrap(err, "rosetta.translate.appendRunner.Set", "Unable to set value in target", runner.Target)
+	if err := targetSchema.Append(targetObject, runner.Target, value); err != nil {
+		return derp.Wrap(err, location, "Unable to set value in target", runner.Target)
 	}
 
 	return nil
