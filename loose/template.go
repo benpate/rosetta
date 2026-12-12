@@ -68,6 +68,11 @@ func (t *Template) UnmarshalJSON(data []byte) error {
 
 	const location = "loose.Template.UnmarshalJSON"
 
+	// RULE: A nil Template has nowhere to store the value
+	if t == nil {
+		return derp.Internal(location, "Template must not be nil")
+	}
+
 	var source String
 
 	if err := source.UnmarshalJSON(data); err != nil {

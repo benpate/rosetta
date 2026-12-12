@@ -22,6 +22,11 @@ func (s *String) UnmarshalJSON(data []byte) error {
 
 	const location = "loose.String.UnmarshalJSON"
 
+	// RULE: A nil String has nowhere to store the value
+	if s == nil {
+		return derp.Internal(location, "String must not be nil")
+	}
+
 	// Decode with UseNumber so numeric source text survives verbatim. This
 	// also sidesteps convert.String, which drops a whole float's decimals and rounds the rest.
 	decoder := json.NewDecoder(bytes.NewReader(data))

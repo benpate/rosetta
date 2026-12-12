@@ -38,6 +38,11 @@ func (i *Int64) UnmarshalJSON(data []byte) error {
 
 	const location = "loose.Int64.UnmarshalJSON"
 
+	// RULE: A nil Int64 has nowhere to store the value
+	if i == nil {
+		return derp.Internal(location, "Int64 must not be nil")
+	}
+
 	// Decode to a raw value so numbers and strings can share one path.
 	var raw any
 
@@ -72,6 +77,16 @@ func (i *Int64) UnmarshalJSON(data []byte) error {
 func (i *Int64) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error {
 
 	const location = "loose.Int64.UnmarshalXML"
+
+	// RULE: A nil Int64 has nowhere to store the value
+	if i == nil {
+		return derp.Internal(location, "Int64 must not be nil")
+	}
+
+	// RULE: A nil decoder has no element to read
+	if decoder == nil {
+		return derp.Internal(location, "Decoder must not be nil")
+	}
 
 	// Read the element's character data as a raw string.
 	var text string
