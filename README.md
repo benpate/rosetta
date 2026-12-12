@@ -25,7 +25,6 @@ Many of these packages pre-date Go generics, and many are being refactored to ta
 * [First](https://github.com/benpate/rosetta/tree/main/first) non-empty value from a list of candidates
 * [FuncMap](https://github.com/benpate/rosetta/tree/main/funcmap) helper functions for Go templates
 * [HTML](https://github.com/benpate/rosetta/tree/main/html) conversion tools
-* [Iterator](https://github.com/benpate/rosetta/tree/main/iterator) interface for legacy cursor-style iteration
 * [Maps](https://github.com/benpate/rosetta/tree/main/maps) tools for working with map types
 * [Pointer](https://github.com/benpate/rosetta/tree/main/pointer) to a value whose type is not known at compile time
 * [Ranges](https://github.com/benpate/rosetta/tree/main/ranges) combinators for `iter.Seq` iterators

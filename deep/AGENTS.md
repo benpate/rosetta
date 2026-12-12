@@ -28,7 +28,7 @@ Agent notes for the `deep` package. See [README.md](README.md) for what the pack
 
 ## The type lists in Clone and Remove must agree
 
-**A type added to one switch belongs in the other.** They drifted once: `mapof.String` was copied but not searched. The reflection fallback now catches a type that is missing from a list, so a gap costs speed and not correctness, but only while both fallbacks handle the same kinds.
+**A type added to one switch belongs in the other.** The reflection fallback catches a type that is missing from a list, so a gap costs speed and not correctness, but only while both fallbacks handle the same kinds.
 
 ## Reflection covers the types rosetta cannot import
 
@@ -64,7 +64,11 @@ Agent notes for the `deep` package. See [README.md](README.md) for what the pack
 
 ## Cloner and Remover are handed the Counter, and pass Next() on
 
-**Each hook receives the `Counter` for its own level, and calls `CloneWith(value, counter.Next())` or `RemoveWith(value, counter.Next(), match)` for each value it holds** (BUG-005898). `cloneValue` and `removeValue` mark the Counter they hand over (`issue`), and `Next()` returns an unmarked one, so `validate` refuses a handed Counter passed on as it is and a zero `Counter{}` made by the hook. Either mistake is an error on the first call, which a test of the type finds, and never an overflow that only a cycle finds. The one mistake left is a hook that calls `deep.Clone` or `deep.Remove` on its children, which starts a new count at zero. `CloneWith` and `RemoveWith` are exported for hooks alone, and return their errors unwrapped.
+**Each hook receives the `Counter` for its own level, and calls `CloneWith(value, counter.Next())` or `RemoveWith(value, counter.Next(), match)` for each value it holds.** `cloneValue` and `removeValue` mark the Counter they hand over (`issue`), and `Next()` returns an unmarked one, so `validate` refuses a handed Counter passed on as it is and a zero `Counter{}` made by the hook. Either mistake is an error on the first call, which a test of the type finds, and never an overflow that only a cycle finds. The one mistake left is a hook that calls `deep.Clone` or `deep.Remove` on its children, which starts a new count at zero. `CloneWith` and `RemoveWith` are exported for hooks alone, and return their errors unwrapped.
+
+## The depth limit does not bound the work
+
+**A value whose children are shared, such as `v = []any{v, v}` repeated 22 times, is walked once per path, so the work doubles with each level.** 22 levels take about 160 ms in `Clone`. JSON and BSON decoders never share a child, so only a value built in Go can reach this; do not pass one to `Clone` or `Remove`. A node budget in `Counter` would bound it, at the cost of a counter shared across siblings.
 
 ## Errors are wrapped once, at Clone and Remove
 
@@ -110,7 +114,7 @@ The listed types are why the two switches are long: reflection costs more than t
 
 ## Functions are ordered callers first
 
-**Each file lists its entry point, then that function's callees in the order they are first called, level by level.** A new helper goes where that order puts it, not at the end of the file. `copierType` and `removerType` sit directly above `isSimpleType`, which is the only function that reads them.
+**Each file lists its entry point, then that function's callees in the order they are first called, level by level.** A new helper goes where that order puts it, not at the end of the file. `clonerType` and `removerType` sit directly above `isSimpleType`, which is the only function that reads them.
 
 ## deep imports mapof and sliceof
 
