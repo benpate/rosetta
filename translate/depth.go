@@ -17,7 +17,11 @@ func isTooDeep(value reflect.Value, depth int) bool {
 
 	switch value.Kind() {
 
-	case reflect.Pointer, reflect.Interface:
+	// An interface only boxes the value inside it, so it adds no level, as in rosetta/deep
+	case reflect.Interface:
+		return !value.IsNil() && isTooDeep(value.Elem(), depth)
+
+	case reflect.Pointer:
 		return !value.IsNil() && isTooDeep(value.Elem(), depth+1)
 
 	case reflect.Map:

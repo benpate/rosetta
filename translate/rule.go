@@ -2,6 +2,7 @@ package translate
 
 import (
 	"encoding/json"
+	"reflect"
 
 	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/internal/describe"
@@ -78,6 +79,11 @@ func (rule *Rule) UnmarshalMap(data mapof.Any) error {
 	// RULE: A nil Rule has nowhere to store the Runner
 	if rule == nil {
 		return derp.Internal(location, "Rule must not be nil")
+	}
+
+	// RULE: Nested rules are parsed by recursion, so a map that contains itself would overflow the stack
+	if isTooDeep(reflect.ValueOf(map[string]any(data)), 0) {
+		return derp.Internal(location, "Rule is nested too deeply")
 	}
 
 	// Append Runner
