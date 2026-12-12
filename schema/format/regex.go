@@ -1,9 +1,9 @@
 package format
 
 import (
-	"errors"
 	"regexp"
 
+	"github.com/benpate/derp"
 	"github.com/benpate/rosetta/internal/describe"
 )
 
@@ -14,15 +14,17 @@ func MatchRegex(arg string) StringFormat {
 
 	return func(value string) (string, error) {
 
+		// RULE: A pattern that does not compile is the schema author's mistake: a 500.
 		// The compile error quotes the pattern, so it is described and not passed along
 		if err != nil {
-			return "", errors.New(describe.Regexp(err))
+			return "", derp.Internal("format.MatchRegex", "Evaluating pattern", describe.Regexp(err))
 		}
 
 		if rx.Match([]byte(value)) {
 			return value, nil
 		}
 
-		return value, errors.New("Does not match Regular Expression: " + arg)
+		// The message names neither the pattern nor the value
+		return value, derp.Validation("Value must match pattern")
 	}
 }

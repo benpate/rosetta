@@ -1,8 +1,9 @@
 package format
 
 import (
-	"errors"
 	"strings"
+
+	"github.com/benpate/derp"
 )
 
 // In returns a StringFormat that requires the value to be one of the comma-separated options in arg.
@@ -18,7 +19,7 @@ func In(arg string) StringFormat {
 			}
 		}
 
-		return "", errors.New("value is not an allowed value")
+		return "", derp.Validation("Value is not an allowed value")
 	}
 }
 
@@ -31,7 +32,7 @@ func NotIn(arg string) StringFormat {
 
 		for _, option := range options {
 			if value == option {
-				return "", errors.New("value is not an allowed value")
+				return "", derp.Validation("Value is not an allowed value")
 			}
 		}
 

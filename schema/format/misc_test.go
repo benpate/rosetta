@@ -1,8 +1,10 @@
 package format
 
 import (
+	"net/http"
 	"testing"
 
+	"github.com/benpate/derp"
 	"github.com/stretchr/testify/require"
 )
 
@@ -18,6 +20,8 @@ func TestMatchRegex(t *testing.T) {
 	{
 		_, err := validate("Hello123")
 		require.Error(t, err)
+		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
+		require.NotContains(t, err.Error(), "a-z")
 	}
 }
 
@@ -27,6 +31,7 @@ func TestMatchRegex_InvalidPattern(t *testing.T) {
 	validate := MatchRegex(`[`)
 	_, err := validate("anything")
 	require.Error(t, err)
+	require.Equal(t, http.StatusInternalServerError, derp.ErrorCode(err))
 }
 
 func TestIn(t *testing.T) {
@@ -41,6 +46,8 @@ func TestIn(t *testing.T) {
 	{
 		_, err := validate("purple")
 		require.Error(t, err)
+		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
+		require.NotContains(t, err.Error(), "red")
 	}
 }
 
@@ -58,6 +65,8 @@ func TestNotIn(t *testing.T) {
 	{
 		_, err := validate("green")
 		require.Error(t, err)
+		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err))
+		require.NotContains(t, err.Error(), "red")
 	}
 }
 
