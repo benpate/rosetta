@@ -29,12 +29,24 @@ func (s String) String() string {
 
 // Set applies a new value to the nullable item
 func (s *String) Set(value string) {
+
+	// RULE: A nil String has nowhere to store the value
+	if s == nil {
+		return
+	}
+
 	s.value = value
 	s.present = true
 }
 
 // Unset removes the value from this item, and sets it to null
 func (s *String) Unset() {
+
+	// RULE: A nil String has nowhere to store the value
+	if s == nil {
+		return
+	}
+
 	s.value = ""
 	s.present = false
 }
@@ -97,10 +109,15 @@ func (s String) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON implements the json.Unmarshaller interface
 func (s *String) UnmarshalJSON(value []byte) error {
 
-	valueStr := string(value)
+	const location = "null.String.UnmarshalJSON"
+
+	// RULE: A nil String has nowhere to store the value
+	if s == nil {
+		return derp.Internal(location, "String must not be nil")
+	}
 
 	// Allow null values to be null
-	if (valueStr == "") || (valueStr == "null") {
+	if valueStr := string(value); (valueStr == "") || (valueStr == "null") {
 		s.Unset()
 		return nil
 	}
@@ -110,7 +127,7 @@ func (s *String) UnmarshalJSON(value []byte) error {
 	var result string
 
 	if err := json.Unmarshal(value, &result); err != nil {
-		return derp.Internal("null.String.UnmarshalJSON", "Invalid string value", describe.JSON(err))
+		return derp.Internal(location, "Invalid string value", describe.JSON(err))
 	}
 
 	s.Set(result)

@@ -29,12 +29,24 @@ func (x Object[T]) Object() T {
 
 // Set applies a new value to the nullable item
 func (x *Object[T]) Set(value T) {
+
+	// RULE: A nil Object has nowhere to store the value
+	if x == nil {
+		return
+	}
+
 	x.value = value
 	x.present = true
 }
 
 // Unset removes the value from this item, and sets it to null
 func (x *Object[T]) Unset() {
+
+	// RULE: A nil Object has nowhere to store the value
+	if x == nil {
+		return
+	}
+
 	var empty T
 	x.value = empty
 	x.present = false
@@ -102,11 +114,16 @@ func (x Object[T]) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON implements the json.Unmarshaller interface
 func (x *Object[T]) UnmarshalJSON(value []byte) error {
 
-	valueStr := string(value)
+	const location = "null.Object.UnmarshalJSON"
+
+	// RULE: A nil Object has nowhere to store the value
+	if x == nil {
+		return derp.Internal(location, "Object must not be nil")
+	}
 
 	// Allow null values to be null.  A present-but-nil pointer T also
 	// marshals to "null", so it reads back as unset, not as a nil value.
-	if (valueStr == "") || (valueStr == "null") {
+	if valueStr := string(value); (valueStr == "") || (valueStr == "null") {
 		x.Unset()
 		return nil
 	}
@@ -115,7 +132,7 @@ func (x *Object[T]) UnmarshalJSON(value []byte) error {
 	var result T
 
 	if err := json.Unmarshal(value, &result); err != nil {
-		return derp.Internal("null.Object.UnmarshalJSON", "Invalid value", describe.JSON(err))
+		return derp.Internal(location, "Invalid value", describe.JSON(err))
 	}
 
 	x.Set(result)

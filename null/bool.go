@@ -46,12 +46,24 @@ func (b Bool) Interface() any {
 
 // Set applies a new value to the nullable item
 func (b *Bool) Set(value bool) {
+
+	// RULE: A nil Bool has nowhere to store the value
+	if b == nil {
+		return
+	}
+
 	b.value = value
 	b.present = true
 }
 
 // Unset removes the value from this item, and sets it to null
 func (b *Bool) Unset() {
+
+	// RULE: A nil Bool has nowhere to store the value
+	if b == nil {
+		return
+	}
+
 	b.value = false
 	b.present = false
 }
@@ -97,9 +109,14 @@ func (b Bool) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON implements the json.Unmarshaller interface
 func (b *Bool) UnmarshalJSON(value []byte) error {
 
-	valueStr := string(value)
+	const location = "null.Bool.UnmarshalJSON"
 
-	switch valueStr {
+	// RULE: A nil Bool has nowhere to store the value
+	if b == nil {
+		return derp.Internal(location, "Bool must not be nil")
+	}
+
+	switch string(value) {
 	case "true":
 		b.Set(true)
 		return nil
@@ -111,5 +128,5 @@ func (b *Bool) UnmarshalJSON(value []byte) error {
 		return nil
 	}
 
-	return derp.Internal("null.Bool.UnmarshalJSON", "Invalid boolean value")
+	return derp.Internal(location, "Invalid boolean value")
 }

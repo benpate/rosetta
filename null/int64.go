@@ -37,12 +37,24 @@ func (i Int64) String() string {
 
 // Set applies a new value to the nullable item
 func (i *Int64) Set(value int64) {
+
+	// RULE: A nil Int64 has nowhere to store the value
+	if i == nil {
+		return
+	}
+
 	i.value = value
 	i.present = true
 }
 
 // Unset removes the value from this item, and sets it to null
 func (i *Int64) Unset() {
+
+	// RULE: A nil Int64 has nowhere to store the value
+	if i == nil {
+		return
+	}
+
 	i.value = 0
 	i.present = false
 }
@@ -96,6 +108,13 @@ func (i Int64) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON implements the json.Unmarshaller interface
 func (i *Int64) UnmarshalJSON(value []byte) error {
 
+	const location = "null.Int64.UnmarshalJSON"
+
+	// RULE: A nil Int64 has nowhere to store the value
+	if i == nil {
+		return derp.Internal(location, "Int64 must not be nil")
+	}
+
 	valueStr := string(value)
 
 	// Allow null values to be null
@@ -105,14 +124,12 @@ func (i *Int64) UnmarshalJSON(value []byte) error {
 	}
 
 	// Try to convert the value to an integer
-	result, err := strconv.ParseInt(valueStr, 10, 64)
-
-	if err == nil {
+	if result, err := strconv.ParseInt(valueStr, 10, 64); err == nil {
 		i.Set(result)
 		return nil
 	}
 
 	// Fall through means error
 	// The strconv error quotes its input, so it is not passed along
-	return derp.Internal("null.Int64.UnmarshalJSON", "Invalid int value")
+	return derp.Internal(location, "Invalid int value")
 }

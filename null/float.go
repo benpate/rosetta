@@ -48,12 +48,24 @@ func (f Float) Interface() any {
 
 // Set applies a new value to the nullable item
 func (f *Float) Set(value float64) {
+
+	// RULE: A nil Float has nowhere to store the value
+	if f == nil {
+		return
+	}
+
 	f.value = value
 	f.present = true
 }
 
 // Unset removes the value from this item, and sets it to null
 func (f *Float) Unset() {
+
+	// RULE: A nil Float has nowhere to store the value
+	if f == nil {
+		return
+	}
+
 	f.value = 0
 	f.present = false
 }
@@ -97,6 +109,13 @@ func (f Float) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON implements the json.Unmarshaller interface
 func (f *Float) UnmarshalJSON(value []byte) error {
 
+	const location = "null.Float.UnmarshalJSON"
+
+	// RULE: A nil Float has nowhere to store the value
+	if f == nil {
+		return derp.Internal(location, "Float must not be nil")
+	}
+
 	valueStr := string(value)
 
 	// Allow null values to be null
@@ -110,12 +129,12 @@ func (f *Float) UnmarshalJSON(value []byte) error {
 
 	if err != nil {
 		// The strconv error quotes its input, so it is not passed along
-		return derp.Internal("null.Float.UnmarshalJSON", "Invalid float value")
+		return derp.Internal(location, "Invalid float value")
 	}
 
 	// RULE: JSON has no NaN or infinity, and MarshalJSON could not write one back
 	if math.IsNaN(result) || math.IsInf(result, 0) {
-		return derp.Internal("null.Float.UnmarshalJSON", "Float value must be a finite number")
+		return derp.Internal(location, "Float value must be a finite number")
 	}
 
 	f.Set(result)
