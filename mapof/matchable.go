@@ -33,8 +33,8 @@ func (m Matchable[T]) Match(expression exp.Expression) Matchable[T] {
 
 	result := make(Matchable[T])
 
-	// RULE: A nil expression matches nothing
-	if expression == nil {
+	// RULE: A nil expression, or a typed nil such as a nil *exp.Predicate, matches nothing
+	if compare.IsNil(expression) {
 		return result
 	}
 
@@ -58,8 +58,8 @@ func (m Matchable[T]) MatchOne(expression exp.Expression) (T, bool) {
 
 	var empty T
 
-	// RULE: A nil expression matches nothing
-	if expression == nil {
+	// RULE: A nil expression, or a typed nil such as a nil *exp.Predicate, matches nothing
+	if compare.IsNil(expression) {
 		return empty, false
 	}
 

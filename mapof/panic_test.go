@@ -71,8 +71,8 @@ func TestNoPanic_NilReceiver(t *testing.T) {
 	}
 }
 
-// TestNoPanic_Values proves that a nil expression or item matches nothing, that a key no map can
-// hold is not added.
+// TestNoPanic_Values proves that a nil expression or item matches nothing, and that a key no map
+// can hold is not added.
 func TestNoPanic_Values(t *testing.T) {
 
 	tests := map[string]func(t *testing.T){
@@ -85,6 +85,18 @@ func TestNoPanic_Values(t *testing.T) {
 
 		"MatchOne with a nil expression matches nothing": func(t *testing.T) {
 			value, ok := newTestMatchable().MatchOne(nil)
+			require.Zero(t, value)
+			require.False(t, ok)
+		},
+
+		"Match and MatchOne with a typed-nil expression match nothing": func(t *testing.T) {
+			var predicate *exp.Predicate
+
+			result := newTestMatchable().Match(predicate)
+			require.NotNil(t, result)
+			require.Empty(t, result)
+
+			value, ok := newTestMatchable().MatchOne(predicate)
 			require.Zero(t, value)
 			require.False(t, ok)
 		},
