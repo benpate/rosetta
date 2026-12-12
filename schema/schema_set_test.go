@@ -236,6 +236,7 @@ func TestComparePaths(t *testing.T) {
 		"tags.2.name",
 		"tags.10",
 		"tags.99999999999999999999999",
+		"tags.1a",
 		"tags.name",
 	}
 

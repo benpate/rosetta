@@ -44,12 +44,24 @@ func comparePaths(first string, second string) int {
 	}
 }
 
-// compareSegments orders two path segments, comparing two list indexes as numbers and anything
-// else as text
+// compareSegments orders two path segments: an index before a name, two list indexes as
+// numbers, and two names as text
 func compareSegments(first string, second string) int {
 
-	// Names, and a name beside an index, compare as text
-	if !isIndex(first) || !isIndex(second) {
+	firstIsIndex := isIndex(first)
+
+	// RULE: Every index sorts before every name, which keeps the order total, so the first error is stable
+	if firstIsIndex != isIndex(second) {
+
+		if firstIsIndex {
+			return -1
+		}
+
+		return 1
+	}
+
+	// Two names compare as text
+	if !firstIsIndex {
 		return strings.Compare(first, second)
 	}
 
