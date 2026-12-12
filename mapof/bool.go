@@ -1,6 +1,10 @@
 package mapof
 
-import "github.com/benpate/rosetta/maps"
+import (
+	stdmaps "maps"
+
+	"github.com/benpate/rosetta/maps"
+)
 
 // Bool is a map of string keys to bool values with typed accessors.
 type Bool map[string]bool
@@ -17,6 +21,11 @@ func NewBool() Bool {
 // Length returns the number of elements in the map
 func (x Bool) Length() int {
 	return len(x)
+}
+
+// Clone returns a copy of this map that shares no memory with the original.  A nil map stays nil.
+func (x Bool) Clone() Bool {
+	return stdmaps.Clone(x)
 }
 
 // Keys returns the map's keys in sorted order.
