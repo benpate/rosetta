@@ -56,7 +56,14 @@ func PipeWithCancel[T any](input <-chan T, output chan<- T, done <-chan struct{}
 				if !ok {
 					return
 				}
-				output <- item
+
+				// RULE: A send also watches done, so a cancel stops a pipe that nothing reads
+				select {
+				case output <- item:
+				case <-done:
+					return
+				}
+
 			case <-done:
 				return
 			}

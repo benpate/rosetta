@@ -1,7 +1,9 @@
 package channel
 
 import (
+	"runtime"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -89,4 +91,33 @@ func TestPipeWithCancel_ClosedOutput(t *testing.T) {
 	PipeWithCancel(FromSlice([]int{1}), output, nil)
 
 	requireRecoveredPanic(t, reports, "channel.PipeWithCancel")
+}
+
+// TestPipeWithCancel_StopsWhileSending proves that closing done stops a pipe whose output nobody reads
+func TestPipeWithCancel_StopsWhileSending(t *testing.T) {
+
+	before := runtime.NumGoroutine()
+
+	input := make(chan int, 2)
+	input <- 1
+	input <- 2
+
+	output := make(chan int)
+	done := make(chan struct{})
+
+	PipeWithCancel(input, output, done)
+	require.Equal(t, 1, <-output)
+
+	// Stop reading, then cancel; the goroutine is waiting to send the second item
+	close(done)
+
+	// Poll without a helper goroutine, which would itself change the count
+	for range 1000 {
+		if runtime.NumGoroutine() <= before {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	require.Fail(t, "PipeWithCancel's goroutine is still running after done closed")
 }
