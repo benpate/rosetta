@@ -6,21 +6,12 @@ import "github.com/benpate/rosetta/internal/equal"
 func Unique[T comparable](original []T) []T {
 
 	// RULE: Values that == cannot compare, such as two slices in interfaces, are compared by contents
-	comparer := equal.For[T]()
+	seen := equal.NewSet[T]()
 	result := make([]T, 0, len(original))
 
+	// Keep the first of each run of equal values, in their original order
 	for _, item := range original {
-
-		found := false
-
-		for _, existing := range result {
-			if comparer.Equal(item, existing) {
-				found = true
-				break
-			}
-		}
-
-		if !found {
+		if seen.Add(item) {
 			result = append(result, item)
 		}
 	}
