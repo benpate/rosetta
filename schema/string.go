@@ -221,6 +221,11 @@ func (element *String) UnmarshalMap(data map[string]any) error {
 
 	const location = "schema.String.UnmarshalMap"
 
+	// RULE: A nil String has nowhere to store the element
+	if element == nil {
+		return derp.Internal(location, "String must not be nil")
+	}
+
 	if convert.String(data["type"]) != "string" {
 		return derp.Internal(location, "Data is not type 'string'")
 	}
@@ -277,7 +282,7 @@ func (element String) formatFunctions() []format.StringFormat {
 		name, value := list.Equal(arg).Split()
 
 		if formatFunction, ok := lookupFormat(name); ok {
-			result = append(result, formatFunction(value.String()))
+			result = append(result, buildFormat(name, formatFunction, value.String()))
 		}
 	}
 
@@ -285,9 +290,23 @@ func (element String) formatFunctions() []format.StringFormat {
 	// no-html, which strictly removes all HTML tags from the value.
 	if len(result) == 0 {
 		if noHTML, ok := lookupFormat("no-html"); ok {
-			result = []format.StringFormat{noHTML("")}
+			result = []format.StringFormat{buildFormat("no-html", noHTML, "")}
 		}
 	}
 
 	return result
+}
+
+// buildFormat calls a format's Generator, and returns a format that refuses every value
+// when the Generator returns nil
+func buildFormat(name string, generator format.Generator, argument string) format.StringFormat {
+
+	// RULE: A nil format has nothing to call, so the value is refused rather than passed unchecked
+	if result := generator(argument); result != nil {
+		return result
+	}
+
+	return func(string) (string, error) {
+		return "", derp.Internal("schema.buildFormat", "Format is not available", name)
+	}
 }

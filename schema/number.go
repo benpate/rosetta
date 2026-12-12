@@ -183,6 +183,11 @@ func (element *Number) UnmarshalMap(data map[string]any) error {
 
 	const location = "schema.Number.UnmarshalMap"
 
+	// RULE: A nil Number has nowhere to store the element
+	if element == nil {
+		return derp.Internal(location, "Number must not be nil")
+	}
+
 	if convert.String(data["type"]) != "number" {
 		return derp.Internal(location, "Data must be type 'number'")
 	}

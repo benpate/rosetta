@@ -48,9 +48,7 @@ func (element Array) validateRequiredIf(schema Schema, path list.List, globalVal
 		return nil
 	}
 
-	err := validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue)
-
-	if err != nil {
+	if err := validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue); err != nil {
 		return err
 	}
 
@@ -224,6 +222,11 @@ func (element Array) MarshalMap() map[string]any {
 func (element *Array) UnmarshalMap(data map[string]any) error {
 
 	const location = "schema.Array.UnmarshalMap"
+
+	// RULE: A nil Array has nowhere to store the element
+	if element == nil {
+		return derp.Internal(location, "Array must not be nil")
+	}
 
 	var err error
 

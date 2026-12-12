@@ -160,6 +160,11 @@ func (schema Schema) GetStringElement(path string) (String, bool) {
 // Inherit updates this schema with properties from the parent schema
 func (schema *Schema) Inherit(parent Schema) {
 
+	// RULE: A nil Schema has nowhere to store what it inherits
+	if schema == nil {
+		return
+	}
+
 	if isNil(schema.Element) {
 		schema.Element = copyInherited(parent.Element)
 		return
@@ -171,7 +176,11 @@ func (schema *Schema) Inherit(parent Schema) {
 // AllProperties returns a flat map of the named properties in this schema, keyed by dotted path
 func (schema *Schema) AllProperties() ElementMap {
 
-	// RULE: A schema with no element has no properties
+	// RULE: A nil schema, or one with no element, has no properties
+	if schema == nil {
+		return ElementMap{}
+	}
+
 	if isNil(schema.Element) {
 		return ElementMap{}
 	}
@@ -220,14 +229,21 @@ func (schema Schema) MarshalMap() map[string]any {
 // UnmarshalJSON creates a new Schema object using a JSON-serialized byte array.
 func (schema *Schema) UnmarshalJSON(data []byte) error {
 
+	const location = "schema.Schema.UnmarshalJSON"
+
+	// RULE: A nil Schema has nowhere to store the result
+	if schema == nil {
+		return derp.Internal(location, "Schema must not be nil")
+	}
+
 	unmarshalled := make(map[string]any)
 
 	if err := json.Unmarshal(data, &unmarshalled); err != nil {
-		return derp.Internal("schema.UnmarshalJSON", "Invalid JSON", describe.JSON(err))
+		return derp.Internal(location, "Invalid JSON", describe.JSON(err))
 	}
 
 	if err := schema.UnmarshalMap(unmarshalled); err != nil {
-		return derp.Wrap(err, "schema.UnmarshalJSON", "Unmarshalling from map")
+		return derp.Wrap(err, location, "Unmarshalling from map")
 	}
 
 	return nil
@@ -235,6 +251,13 @@ func (schema *Schema) UnmarshalJSON(data []byte) error {
 
 // UnmarshalMap updates a Schema using a map[string]any
 func (schema *Schema) UnmarshalMap(data map[string]any) error {
+
+	const location = "schema.Schema.UnmarshalMap"
+
+	// RULE: A nil Schema has nowhere to store the result
+	if schema == nil {
+		return derp.Internal(location, "Schema must not be nil")
+	}
 
 	// RULE: A zero Schema marshals to JSON null and to an empty map, so both read back as a zero Schema
 	if len(data) == 0 {
@@ -248,7 +271,7 @@ func (schema *Schema) UnmarshalMap(data map[string]any) error {
 	element, err := UnmarshalMap(data)
 
 	if err != nil {
-		return derp.Wrap(err, "schema.Schema.UnmarshalMap", "Unmarshalling element")
+		return derp.Wrap(err, location, "Unmarshalling element")
 	}
 
 	schema.Element = element

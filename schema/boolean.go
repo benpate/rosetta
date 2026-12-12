@@ -117,6 +117,11 @@ func (element *Boolean) UnmarshalMap(data map[string]any) error {
 
 	const location = "schema.Boolean.UnmarshalMap"
 
+	// RULE: A nil Boolean has nowhere to store the element
+	if element == nil {
+		return derp.Internal(location, "Boolean must not be nil")
+	}
+
 	if convert.String(data["type"]) != "boolean" {
 		return derp.Internal(location, "Data is not type 'boolean'")
 	}

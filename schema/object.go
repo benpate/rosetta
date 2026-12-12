@@ -87,9 +87,7 @@ func (element Object) validateRequiredIf(schema Schema, path list.List, globalVa
 	const location = "schema.Object.validateRequiredIf"
 
 	// Check this Object's own condition before its properties' conditions
-	err := validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue)
-
-	if err != nil {
+	if err := validateOwnRequiredIf(schema, element, element.RequiredIf, path, globalValue); err != nil {
 		return err
 	}
 
@@ -240,6 +238,11 @@ func (element Object) MarshalMap() map[string]any {
 func (element *Object) UnmarshalMap(data map[string]any) error {
 
 	const location = "schema.Object.UnmarshalMap"
+
+	// RULE: A nil Object has nowhere to store the element
+	if element == nil {
+		return derp.Internal(location, "Object must not be nil")
+	}
 
 	if convert.String(data["type"]) != "object" {
 		return derp.Internal(location, "Data must be a type 'object'")

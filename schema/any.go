@@ -99,6 +99,11 @@ func (element *Any) UnmarshalMap(data map[string]any) error {
 
 	const location = "schema.Any.UnmarshalMap"
 
+	// RULE: A nil Any has nowhere to store the element
+	if element == nil {
+		return derp.Internal(location, "Any must not be nil")
+	}
+
 	if convert.String(data["type"]) != "any" {
 		return derp.Internal(location, "Data is not type 'any'")
 	}
