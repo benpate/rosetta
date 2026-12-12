@@ -1,8 +1,11 @@
 package schema
 
 import (
+	"net/http"
 	"testing"
 
+	"github.com/benpate/derp"
+	"github.com/benpate/rosetta/mapof"
 	"github.com/stretchr/testify/require"
 )
 
@@ -102,4 +105,33 @@ func TestFormatNames(t *testing.T) {
 	require.Equal(t, []string{"url", "token"}, formatNames("url token"))
 	require.Equal(t, []string{"in", "token"}, formatNames("in=red,green token"))
 	require.Equal(t, []string{"url"}, formatNames(" url "))
+}
+
+// TestSet_RefusedByArgumentFormats confirms that a value refused by the regex, in, or notin
+// format is a validation error (422) that names no pattern and no option.
+func TestSet_RefusedByArgumentFormats(t *testing.T) {
+
+	s := New(Object{Properties: ElementMap{
+		"regex": String{Format: "regex=^[a-z]+$"},
+		"in":    String{Format: "in=red,green"},
+		"notin": String{Format: "notin=red,green"},
+	}})
+
+	refused := map[string]string{"regex": "Hello123", "in": "purple", "notin": "red"}
+
+	for path, input := range refused {
+		value := mapof.NewAny()
+		err := s.Set(&value, path, input)
+
+		require.Error(t, err, path)
+		require.Equal(t, http.StatusUnprocessableEntity, derp.ErrorCode(err), path)
+		require.NotContains(t, err.Error(), "a-z", path)
+		require.NotContains(t, err.Error(), "green", path)
+	}
+
+	// The same formats accept a value that fits
+	value := mapof.NewAny()
+	require.NoError(t, s.Set(&value, "regex", "hello"))
+	require.NoError(t, s.Set(&value, "in", "red"))
+	require.NoError(t, s.Set(&value, "notin", "purple"))
 }
