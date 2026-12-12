@@ -14,9 +14,13 @@ func addArraysFuncs(target map[string]any) {
 		return values
 	}
 
-	// seq creates a sequence of integers from 0 to count-1. A negative count yields an empty sequence.
+	// seq creates a sequence of integers from 0 to count-1. A negative count yields an empty sequence,
+	// and a count above maxSequence yields maxSequence integers.
 	target["seq"] = func(count int) []int {
-		count = max(0, count)
+
+		// RULE: make() panics on a length too large to allocate, so the count is bounded
+		count = min(max(0, count), maxSequence)
+
 		result := make([]int, count)
 		for i := 0; i < count; i++ {
 			result[i] = i

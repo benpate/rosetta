@@ -39,6 +39,18 @@ func TestSeq_NegativeCount(t *testing.T) {
 	})
 }
 
+// TestSeq_HugeCount proves that a count too large to allocate yields maxSequence integers
+func TestSeq_HugeCount(t *testing.T) {
+
+	seq := All()["seq"].(func(int) []int)
+
+	require.NotPanics(t, func() {
+		result := seq(1 << 62)
+		require.Len(t, result, maxSequence)
+		require.Equal(t, maxSequence-1, result[maxSequence-1])
+	})
+}
+
 // TestIn_NumbersOfDifferentTypes proves that a number matches a number of another type, as an
 // int64 field must match the int that a template constant becomes.
 func TestIn_NumbersOfDifferentTypes(t *testing.T) {
