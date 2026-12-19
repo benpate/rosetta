@@ -361,40 +361,49 @@ func (m Any) GetSliceOfFloat(name string) []float64 {
 	return convert.SliceOfFloat(m[name])
 }
 
-// GetMap returns a named property as a mapof.Any
+// GetMap returns a named property as a mapof.Any, as GetMapOfAny does.
 func (m Any) GetMap(name string) Any {
 	return m.GetMapOfAny(name)
 }
 
-// GetMapOfAny returns a named property as a mapof.Any
+// GetMapOfAny returns a named property as a mapof.Any, or an empty map if it is not a map.
+// A stored mapof.Any or map[string]any is returned shared; any other map is returned as a copy.
 func (m Any) GetMapOfAny(name string) Any {
 
-	if value, ok := m[name].(Any); ok {
+	// A stored nil map reads as an empty map, so a caller can write into the result
+	if value, ok := singleMap(m[name]); ok && (value != nil) {
 		return value
-	}
-
-	if value, ok := m[name].(map[string]any); ok {
-		return Any(value)
 	}
 
 	return NewAny()
 }
 
-// GetMapOfString returns a named property as a mapof.String
+// GetMapOfString returns a named property as a mapof.String, converting each value to a string.
+// A stored mapof.String or map[string]string is returned shared; any other map is returned as a copy.
 func (m Any) GetMapOfString(name string) String {
 
-	if value, ok := m[name].(String); ok {
-		return value
+	switch typed := m[name].(type) {
+
+	case String:
+		if typed != nil {
+			return typed
+		}
+
+	case map[string]string:
+		if typed != nil {
+			return String(typed)
+		}
 	}
 
-	if value, ok := m[name].(map[string]string); ok {
-		return String(value)
+	if value, ok := singleMap(m[name]); ok {
+		return String(convert.MapOfString(map[string]any(value)))
 	}
 
 	return NewString()
 }
 
 // GetSliceOfMap returns a named property as a slice of mapof.Any objects.
+// A single map of any type is a list of one.
 func (m Any) GetSliceOfMap(name string) []Any {
 
 	value := m[name]
@@ -403,22 +412,12 @@ func (m Any) GetSliceOfMap(name string) []Any {
 		return make([]Any, 0)
 	}
 
+	// A single object is a list of one
+	if single, ok := singleMap(value); ok {
+		return []Any{single}
+	}
+
 	switch typed := value.(type) {
-
-	case Any:
-		return []Any{typed}
-
-	case map[string]any:
-		return []Any{Any(typed)}
-
-	case *Any:
-
-		// NILCHECK: a nil pointer holds no map
-		if typed == nil {
-			return make([]Any, 0)
-		}
-
-		return []Any{*typed}
 
 	case []Any:
 		return typed
@@ -445,16 +444,17 @@ func (m Any) GetSliceOfMap(name string) []Any {
 }
 
 // GetSliceOfPlainMap returns a named property as a slice of plain map[string]any objects.
+// A single map of any type is a list of one.
 func (m Any) GetSliceOfPlainMap(name string) []map[string]any {
 
-	switch typed := m[name].(type) {
+	value := m[name]
 
 	// A single object is a list of one
-	case Any:
-		return []map[string]any{typed}
+	if single, ok := singleMap(value); ok {
+		return []map[string]any{single}
+	}
 
-	case map[string]any:
-		return []map[string]any{typed}
+	switch typed := value.(type) {
 
 	case []Any:
 		result := make([]map[string]any, len(typed))
@@ -465,10 +465,40 @@ func (m Any) GetSliceOfPlainMap(name string) []map[string]any {
 
 	case []map[string]any:
 		return typed
-
-	default:
-		return convert.SliceOfMap(m[name])
 	}
+
+	return convert.SliceOfMap(value)
+}
+
+// singleMap reads a value that is one map, of any map type, as a mapof.Any.
+// A mapof.Any or map[string]any is returned shared; any other map is returned as a copy.
+func singleMap(value any) (Any, bool) {
+
+	// NILCHECK: a missing key holds no map
+	if value == nil {
+		return nil, false
+	}
+
+	switch typed := value.(type) {
+
+	case Any:
+		return typed, true
+
+	case map[string]any:
+		return Any(typed), true
+	}
+
+	// The typed maps of this package, and pointers to them
+	if result, ok := MapOfAny(value); ok {
+		return result, true
+	}
+
+	// Every other map type
+	if result, ok := convert.MapOfAnyOk(value); ok {
+		return Any(result), true
+	}
+
+	return nil, false
 }
 
 // MapOfAny implements the convert.MapOfAnyGetter interface.

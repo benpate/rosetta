@@ -138,7 +138,7 @@ func TestTemplate_Getters_NilData(t *testing.T) {
 	require.Equal(t, []float64{1.5}, value.GetSliceOfFloat("price", nil))
 	require.Equal(t, Any{"key": "value"}, value.GetMap("nested", nil))
 	require.Equal(t, Any{"key": "value"}, value.GetMapOfAny("nested", nil))
-	require.Equal(t, NewString(), value.GetMapOfString("nested", nil), "as mapof.Any does, a map of any is not a map of strings")
+	require.Equal(t, String{"key": "value"}, value.GetMapOfString("nested", nil), "as mapof.Any does, a map of any reads as a map of strings")
 	require.Equal(t, String{"key": "value"}, Template{"strings": map[string]string{"key": "value"}}.GetMapOfString("strings", nil))
 
 	// The map-shaped getters match mapof.Any on the same original values
