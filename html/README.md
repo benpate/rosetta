@@ -14,6 +14,7 @@ Utilities for manipulating HTML content: `FromText` (plain text → lightly-form
   - It cuts the decoded text at 200 runes plus `...` and escapes last, so the limit counts what a reader sees, and the cut never splits an entity or a multi-byte character.
 
   `TestSummary_*` pins each step, and `FuzzSummary` checks the length and that the result is escaped exactly once.
+- **`ToText` and `ToSearchText` return plain text, not HTML.** Both drop the content of `script` and `style` elements, remove the tags, and then decode every entity once with the standard library, so `&lt;b&gt;` comes back as the text `<b>`. A caller that renders the result as HTML must escape it. Typographic characters are kept (`&rsquo;` is `’`, not `'`), and a non-breaking space becomes a plain space, so content made only of `&nbsp;` trims to nothing. `RemoveSpecialCharacters` still decodes only its fixed table and folds to ASCII; neither function calls it.
 - **The text-stripping functions are fuzzed against malformed input** (`FuzzFromText`, `FuzzRemoveTags`, `FuzzCollapseWhitespace`, `FuzzHTMLDecoders`). When changing any parsing/stripping path, run the fuzzers — they guard against panics and decode mismatches on garbage HTML.
 
 ## What `Minimal` keeps

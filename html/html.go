@@ -1,6 +1,7 @@
 package html
 
 import (
+	stdhtml "html"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -15,7 +16,6 @@ var (
 	paragraphs *regexp.Regexp // Matches a closing </P> tag
 	divs       *regexp.Regexp // Matches a closing </DIV> tag
 	headings   *regexp.Regexp // Matches an opening or closing heading tag (H1-H9)
-	styles     *regexp.Regexp // Matches a <STYLE> element, along with its contents
 	anchors    *regexp.Regexp // Matches an <A> element, capturing its link text
 	tags       *regexp.Regexp // Matches any remaining HTML tag
 )
@@ -28,7 +28,6 @@ func init() {
 	paragraphs = regexp.MustCompile(`(?i)<\/p>`)
 	headings = regexp.MustCompile(`(?i)<\/?h[0-9][^>]*>`)
 	divs = regexp.MustCompile(`(?i)<\/div>`)
-	styles = regexp.MustCompile(`(?is)<style(?:\s[^>]*)?>.*?</style\s*>`)
 	anchors = regexp.MustCompile(`(?is)<a(?:\s[^>]*)?>(.*?)</a\s*>`)
 	tags = regexp.MustCompile(`<[^>]+>`)
 }
@@ -39,11 +38,12 @@ func IsHTML(html string) bool {
 	return findHTML.Match([]byte(html))
 }
 
-// ToText returns a string that has been converted from HTML into plain text.
-// Mostly, this means replacing block level tags (BR, P, DIV) with newlines.
+// ToText converts HTML into plain text: block tags (BR, P, DIV) become newlines, script and
+// style content is dropped, and every entity is decoded.
 func ToText(html string) string {
 
-	result := html
+	// Remove the text a reader never sees
+	result := summaryHidden.ReplaceAllLiteralString(html, "")
 
 	// Replace HTML tags
 	result = spaces.ReplaceAllLiteralString(result, " ")
@@ -51,24 +51,35 @@ func ToText(html string) string {
 	result = paragraphs.ReplaceAllLiteralString(result, "\n\n")
 	result = headings.ReplaceAllLiteralString(result, "\n\n")
 	result = divs.ReplaceAllLiteralString(result, "\n")
-	result = styles.ReplaceAllLiteralString(result, "")
 	result = tags.ReplaceAllLiteralString(result, "")
 
-	// Replace HTML entities
-	result = RemoveSpecialCharacters(result)
+	// Decode entities only after the tags are gone, so that "&lt;b&gt;" stays text
+	result = decodeEntities(result)
 	result = strings.Trim(result, " ")
 
 	return result
 }
 
-// ToSearchText removes tags in a way that is suitable to text searches.
-// This means that it will remove all tags, but adds regular whitespace in between them.
+// ToSearchText converts HTML into text for searching: tags become whitespace, script and
+// style content is dropped, and every entity is decoded.
 func ToSearchText(html string) string {
-	result := html
-	result = strings.ReplaceAll(result, "<", " <") // Add space before every HTML tag
+
+	// Remove the text a reader never sees
+	result := summaryHidden.ReplaceAllLiteralString(html, "")
+
+	// Add a space before every HTML tag, so that words stay apart when the tags are removed
+	result = strings.ReplaceAll(result, "<", " <")
 	result = RemoveTags(result)
-	result = RemoveSpecialCharacters(result)
-	return result
+
+	// Decode entities only after the tags are gone, so that "&lt;b&gt;" stays text
+	return decodeEntities(result)
+}
+
+// decodeEntities decodes every HTML entity, in one pass, and turns each non-breaking space
+// into a plain space.
+func decodeEntities(text string) string {
+	result := stdhtml.UnescapeString(text)
+	return strings.ReplaceAll(result, "\u00a0", " ")
 }
 
 // RemoveSpecialCharacters replaces non-breaking spaces and a fixed set of HTML entities

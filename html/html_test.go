@@ -67,7 +67,7 @@ func TestIsHTML(t *testing.T) {
 func TestToText(t *testing.T) {
 	require.Equal(t, "Hello Gordon", ToText("<i>Hello</i> <b>Gordon</b>"))
 	require.Equal(t, "Without Stylesheets", ToText("<style>* {font-weight:bold;}</style> Without Stylesheets"))
-	require.Equal(t, "...", ToText("&hellip;"))
+	require.Equal(t, "\u2026", ToText("&hellip;"))
 }
 
 // TestRemoveAnchors_OtherTagsStartingWithA proves that a tag whose name only begins with "a",
