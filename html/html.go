@@ -4,6 +4,7 @@ import (
 	stdhtml "html"
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -17,7 +18,6 @@ var (
 	divs       *regexp.Regexp // Matches a closing </DIV> tag
 	headings   *regexp.Regexp // Matches an opening or closing heading tag (H1-H9)
 	anchors    *regexp.Regexp // Matches an <A> element, capturing its link text
-	tags       *regexp.Regexp // Matches any remaining HTML tag
 )
 
 // init compiles the HTML-matching patterns used throughout this package.
@@ -29,7 +29,6 @@ func init() {
 	headings = regexp.MustCompile(`(?i)<\/?h[0-9][^>]*>`)
 	divs = regexp.MustCompile(`(?i)<\/div>`)
 	anchors = regexp.MustCompile(`(?is)<a(?:\s[^>]*)?>(.*?)</a\s*>`)
-	tags = regexp.MustCompile(`<[^>]+>`)
 }
 
 // IsHTML returns TRUE if the string provided "looks like" HTML, in that, it has
@@ -51,7 +50,9 @@ func ToText(html string) string {
 	result = paragraphs.ReplaceAllLiteralString(result, "\n\n")
 	result = headings.ReplaceAllLiteralString(result, "\n\n")
 	result = divs.ReplaceAllLiteralString(result, "\n")
-	result = tags.ReplaceAllLiteralString(result, "")
+
+	// RULE: Every other tag goes through RemoveTags, so the two never disagree about what is markup
+	result = RemoveTags(result)
 
 	// Decode entities only after the tags are gone, so that "&lt;b&gt;" stays text
 	result = decodeEntities(result)
@@ -138,55 +139,155 @@ func RemoveAnchors(html string) string {
 	return string(anchors.ReplaceAll([]byte(html), []byte("$1")))
 }
 
-// RemoveTags aggressively strips HTML tags from a string.  It will only keep anything between `>` and `<`.
-// From: https://stackoverflow.com/questions/55036156/how-to-replace-all-html-tag-with-empty-string-in-golang
-// Original code by: Daniel Morell <https://stackoverflow.com/users/10463261/daniel-morell>
+// RemoveTags strips every HTML tag and comment from a string, and keeps a `<` or `>` that a
+// browser reads as text, as in "6 > 5".  Each `<` kept is followed by a printable character.
 func RemoveTags(html string) string {
 
-	const (
-		htmlTagStart = 60 // Unicode `<`
-		htmlTagEnd   = 62 // Unicode `>`
-	)
-
-	// Setup a string builder and allocate enough memory for the new string.
+	// Allocate once: the result is never longer than the input
 	var builder strings.Builder
-	builder.Grow(len(html) + utf8.UTFMax)
+	builder.Grow(len(html))
 
-	in := false // True if we are inside an HTML tag.
-	start := 0  // The index of the previous start tag character `<`
-	end := 0    // The index of the previous end tag character `>`
+	held := 0      // Literal `<` characters not yet written
+	textStart := 0 // Start of the text not yet written
 
-	for i, c := range html {
+	// write adds a run of text, after the literal `<` characters held before it
+	write := func(text string) {
 
-		// Keep going if the character is not `<` or `>`
-		if c != htmlTagStart && c != htmlTagEnd {
+		if text == "" {
+			return
+		}
+
+		// RULE: A held `<` is dropped unless this text starts with a printable character that
+		// opens no tag, so removing a tag can never join a `<` to what follows it
+		if keepsLessThan(text) {
+			writeLessThan(&builder, held)
+		}
+
+		held = 0
+		builder.WriteString(text)
+	}
+
+	for index := 0; index < len(html); {
+
+		// Text continues until the next `<`.  A `>` outside a tag is text.
+		if html[index] != '<' {
+			index++
 			continue
 		}
 
-		if c == htmlTagStart {
+		write(html[textStart:index])
 
-			// Opening a tag writes the text since the last tag closed.  A `<` inside a tag (as in
-			// `<<br>`) writes nothing, or every extra `<` would write that same text again.
-			if !in {
-				start = i
-				builder.WriteString(html[end:start])
-			}
-
-			in = true
+		// A `<` that does not open a tag is text, held until the next character is known
+		if (index+1 >= len(html)) || !opensTag(html[index+1]) {
+			held++
+			index++
+			textStart = index
 			continue
 		}
-		// else c == htmlTagEnd
-		in = false
-		end = i + 1
+
+		// Skip the comment or tag.  One left open at the end drops the rest of the string.
+		index = tagEnd(html, index)
+		textStart = index
 	}
 
-	// Flush any text following the last closed tag. Using a byte index from
-	// `range` to detect the final character mis-fires on multi-byte runes, so
-	// we write the trailing run after the loop instead. Skip it if we ended
-	// inside an unterminated tag.
-	if !in {
-		builder.WriteString(html[end:])
-	}
+	write(html[textStart:])
+
+	// Held `<` characters at the very end open nothing
+	writeLessThan(&builder, held)
 
 	return builder.String()
+}
+
+// keepsLessThan reports whether a literal `<` may stay before this text.  A tag opener would make
+// it markup, and a control character or invalid byte could be deleted later, leaving one behind.
+func keepsLessThan(text string) bool {
+
+	if opensTag(text[0]) {
+		return false
+	}
+
+	character, size := utf8.DecodeRuneInString(text)
+
+	if (character == utf8.RuneError) && (size <= 1) {
+		return false
+	}
+
+	return unicode.IsPrint(character) || unicode.IsSpace(character)
+}
+
+// writeLessThan adds `count` literal `<` characters, without allocating
+func writeLessThan(builder *strings.Builder, count int) {
+	for range count {
+		builder.WriteByte('<')
+	}
+}
+
+// opensTag reports whether a character after `<` makes a browser read it as markup: a tag name,
+// an end tag, a comment or declaration, or a processing instruction
+func opensTag(character byte) bool {
+
+	switch {
+	case ('a' <= character) && (character <= 'z'):
+		return true
+	case ('A' <= character) && (character <= 'Z'):
+		return true
+	default:
+		return (character == '/') || (character == '!') || (character == '?')
+	}
+}
+
+// tagEnd returns the index just past the tag or comment that starts at `start`, or the length of
+// the string when it never closes
+func tagEnd(html string, start int) int {
+
+	// A comment ends at `-->`, and may contain `>` before that
+	const (
+		commentStart = "<!--"
+		commentEnd   = "-->"
+	)
+
+	if strings.HasPrefix(html[start:], commentStart) {
+
+		if end := strings.Index(html[start+len(commentStart):], commentEnd); end >= 0 {
+			return start + len(commentStart) + end + len(commentEnd)
+		}
+
+		return len(html)
+	}
+
+	// A tag ends at the first `>` that is not inside a quoted attribute value
+	for index := start + 1; index < len(html); index++ {
+
+		if html[index] == '>' {
+			return index + 1
+		}
+
+		if html[index] == '=' {
+			index = skipQuotedValue(html, index+1) - 1
+		}
+	}
+
+	return len(html)
+}
+
+// skipQuotedValue returns the index just past an attribute value that starts at `start` with a
+// quote, after any spaces; or `start` itself when the value is not quoted
+func skipQuotedValue(html string, start int) int {
+
+	index := start
+
+	for (index < len(html)) && strings.IndexByte(" \t\n\r\f", html[index]) >= 0 {
+		index++
+	}
+
+	if (index >= len(html)) || ((html[index] != '"') && (html[index] != '\'')) {
+		return start
+	}
+
+	// An unterminated value runs to the end of the string
+	if end := strings.IndexByte(html[index+1:], html[index]); end >= 0 {
+		return index + 1 + end + 1
+	}
+
+	return len(html)
 }

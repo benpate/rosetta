@@ -15,6 +15,11 @@ Utilities for manipulating HTML content: `FromText` (plain text → lightly-form
 
   `TestSummary_*` pins each step, and `FuzzSummary` checks the length and that the result is escaped exactly once.
 - **`ToText` and `ToSearchText` return plain text, not HTML.** Both drop the content of `script` and `style` elements, remove the tags, and then decode every entity once with the standard library, so `&lt;b&gt;` comes back as the text `<b>`. A caller that renders the result as HTML must escape it. Typographic characters are kept (`&rsquo;` is `’`, not `'`), and a non-breaking space becomes a plain space, so content made only of `&nbsp;` trims to nothing. `RemoveSpecialCharacters` still decodes only its fixed table and folds to ASCII; neither function calls it.
+- **`RemoveTags` removes what a browser reads as markup, and keeps the rest as text.** This changed after v0.58.0, which removed every `<` and `>`, along with everything a bare one appeared to open or close. That also changes the `text` and `no-html` schema formats and the `textOnly` template helper, which are built on it:
+  - A tag opens at `<` followed by a letter, `/`, `!`, or `?`, and ends at the first `>` outside a quoted attribute value. A comment ends at `-->`. A tag or comment left open drops the rest of the string.
+  - A `<` or `>` that opens nothing is kept, so `"NYT > Top Stories"` and `"5 < 6"` pass through unchanged.
+  - A kept `<` is always followed by a printable character, whitespace, or the end of the string. A `<` before a tag that was removed, a control character, or an invalid byte is dropped, so that neither removing a tag nor a later step that deletes such characters can join a `<` to what follows it. `<<x>script>` becomes `script>`.
+  - `ToText` and `ToSearchText` strip tags through `RemoveTags`, so all three agree about what is markup.
 - **The text-stripping functions are fuzzed against malformed input** (`FuzzFromText`, `FuzzRemoveTags`, `FuzzCollapseWhitespace`, `FuzzHTMLDecoders`). When changing any parsing/stripping path, run the fuzzers — they guard against panics and decode mismatches on garbage HTML.
 
 ## What `Minimal` keeps

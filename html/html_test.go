@@ -13,9 +13,12 @@ func TestRemoveTags(t *testing.T) {
 	require.Equal(t, "Regular string with tags and attributes.", RemoveTags(`Regular string <span class="some-class">with tags</span> and <i>attributes</i>.`))
 
 	require.Equal(t, "Do something bold.", RemoveTags("Do something <strong>bold</strong>."))
-	require.Equal(t, "I broke this", RemoveTags("h1>I broke this</h1>"))
-	require.Equal(t, "This is broken link.", RemoveTags("This is <a href='#'>>broken link</a>."))
-	require.Equal(t, "start this tag", RemoveTags("I don't know ><where to <<em>start</em> this tag<."))
+
+	// A `<` or `>` that opens no tag is text, as a browser shows it
+	require.Equal(t, "h1>I broke this", RemoveTags("h1>I broke this</h1>"))
+	require.Equal(t, "This is >broken link.", RemoveTags("This is <a href='#'>>broken link</a>."))
+	require.Equal(t, "I don't know >start this tag<.",
+		RemoveTags("I don't know ><where to <<em>start</em> this tag<."))
 }
 
 // TestRemoveTags_RepeatedLessThan confirms that a run of `<` inside one tag writes the text before
@@ -34,7 +37,7 @@ func TestRemoveTags_RepeatedLessThan(t *testing.T) {
 		result = RemoveTags(payload)
 	})
 
-	require.Equal(t, text, result)
+	require.Equal(t, payload, result, "a `<` that opens no tag is text")
 	require.LessOrEqual(t, allocs, 1.0, "one allocation, sized to the input")
 }
 
