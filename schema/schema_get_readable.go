@@ -113,19 +113,24 @@ func isPastEnd(key string, length int) bool {
 	return isDigits(key)
 }
 
-// pointerToCopy returns a pointer to a copy of a list or map held by value: its own type when
-// that pointer is a PointerGetter, otherwise the rosetta type with its layout.  Any other value,
-// including a struct or a list or map that no rosetta type can hold, is returned unchanged.
+// pointerToCopy returns a pointer to a copy of a list or map, held by value or behind a pointer:
+// its own type when that pointer is a PointerGetter, otherwise the rosetta type with its layout.
+// Any other value, including a struct or a list or map no rosetta type can hold, is unchanged.
 func pointerToCopy(object any) any {
 
 	if object == nil {
 		return object
 	}
 
-	// RULE: Only lists and maps. A struct held by value stays unreadable, because Emissary's
-	// newStartupStream relies on SetAll refusing a whole model.Content
+	// A list hands back a plain item through a pointer, which is followed to the item
 	original := reflect.ValueOf(object)
 
+	if _, ok := object.(PointerGetter); !ok {
+		original = plainContainer(original)
+	}
+
+	// RULE: Only lists and maps. A struct held by value stays unreadable, because Emissary's
+	// newStartupStream relies on SetAll refusing a whole model.Content
 	if kind := original.Kind(); (kind != reflect.Slice) && (kind != reflect.Map) {
 		return object
 	}
@@ -146,6 +151,21 @@ func pointerToCopy(object any) any {
 	}
 
 	return object
+}
+
+// plainContainer follows a non-nil pointer to a list or map, which is how a list hands back
+// a plain item.  Any other value is returned unchanged.
+func plainContainer(value reflect.Value) reflect.Value {
+
+	if (value.Kind() != reflect.Pointer) || value.IsNil() {
+		return value
+	}
+
+	if kind := value.Elem().Kind(); (kind == reflect.Slice) || (kind == reflect.Map) {
+		return value.Elem()
+	}
+
+	return value
 }
 
 // isDigits returns TRUE for a non-empty string of ASCII digits

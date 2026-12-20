@@ -220,6 +220,11 @@ func setPointerChild(
 		return derp.Validation("Expected a map or a list", "schema.setPointerChild", typeName(subPointer))
 	}
 
+	// A plain map or list has no setters, so it is written through the rosetta type with its layout
+	if (tail != "") && isPlainContainer(subPointer) {
+		return setPlainChild(object, childElement, subPointer, head, tail, value)
+	}
+
 	if err := SetProperty(childElement, subPointer, tail, value); err != nil {
 		return err
 	}
@@ -227,6 +232,58 @@ func setPointerChild(
 	// A list returns a copy of a list item, so the item's new length is stored back
 	if tail != "" {
 		storeListItem(object, subPointer, head)
+	}
+
+	return nil
+}
+
+// isPlainContainer returns TRUE for a pointer to a map or list that schema cannot write into
+// directly, such as the *map[string]any that a list returns for an item decoded from JSON
+func isPlainContainer(pointer any) bool {
+
+	if isWritable(pointer) {
+		return false
+	}
+
+	reflected := reflect.ValueOf(pointer)
+
+	return plainContainer(reflected) != reflected
+}
+
+// setPlainChild sets the value at tail within a plain map or list that a struct or list returned
+// through GetPointer, and stores the result back as the type it was
+func setPlainChild(
+	object any, childElement Element, subPointer any, head string, tail string, value any,
+) error {
+
+	const location = "schema.setPlainChild"
+
+	target := reflect.ValueOf(subPointer).Elem()
+
+	// A nil map or list is created from its element, as a missing item is
+	if target.IsNil() {
+		return createListItem(object, childElement, head, tail, value)
+	}
+
+	child, err := copyChild(target.Interface())
+
+	if err != nil {
+		return derp.Wrap(err, location, "Entering child", head)
+	}
+
+	if err := SetProperty(childElement, child.pointer, tail, value); err != nil {
+		return derp.Wrap(err, location, "Setting value", head)
+	}
+
+	// Store the child back through the pointer, which reaches a struct's own field
+	stored := child.value()
+	target.Set(reflect.ValueOf(stored))
+
+	// A list returned a pointer to a copy of its item, so the item is stored in the list too
+	if _, isList := object.(ArrayGetter); isList {
+		if setter, ok := object.(AnySetter); ok {
+			setter.SetAny(head, stored)
+		}
 	}
 
 	return nil
