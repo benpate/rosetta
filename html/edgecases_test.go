@@ -17,20 +17,37 @@ func TestRemoveTags_EdgeCases(t *testing.T) {
 		"empty":             {"", ""},
 		"no tags":           {"plain text", "plain text"},
 		"unterminated tag":  {"before <unterminated", "before "},
-		"unopened tag":      {"a > b", " b"},
-		"empty tag":         {"x<>y", "xy"},
-		"doubled brackets":  {"<<br>>", ""},
+		"unopened tag":      {"a > b", "a > b"},
+		"empty tag":         {"x<>y", "x<>y"},
+		"doubled brackets":  {"<<br>>", "<>"},
+		"less-than as text": {"5 < 6", "5 < 6"},
+		"comment with >":    {"a<!-- x > y -->b", "ab"},
+		"quoted >":          {`<a title="x>y">link</a>`, "link"},
+		"rejoined tag":      {"<<x>script>alert(1)", "script>alert(1)"},
+		"trailing <":        {"x<", "x<"},
 		"adjacent tags":     {"<a><b>text</b></a>", "text"},
 		"only a tag":        {"<p>", ""},
 		"multibyte content": {"<p>日本語</p>", "日本語"},
+		"less-than and NUL": {"<\x00script>", "\x00script>"},
+		"less-than and bad": {"<\xffscript>", "\xffscript>"},
+		"less-than and tab": {"a <\tb", "a <\tb"},
+		"less-than and é":   {"<é", "<é"},
+		"less-than and ZWS": {"<\u200bscript>", "\u200bscript>"},
 	}
 
 	for name, c := range cases {
 		result := RemoveTags(c.input)
 		require.Equal(t, c.expect, result, name)
-		require.NotContains(t, result, "<", name)
-		require.NotContains(t, result, ">", name)
+		require.False(t, hasUnsafeLessThan(result), name)
 	}
+}
+
+// TestToText_StripsLikeRemoveTags confirms ToText and RemoveTags agree about what is markup
+func TestToText_StripsLikeRemoveTags(t *testing.T) {
+	require.Equal(t, "5 < 6 and 7 > 3", ToText("5 < 6 and 7 > 3"))
+	require.Equal(t, "ok", strings.TrimSpace(ToText(`<p title="a>b">ok</p>`)))
+	require.Equal(t, "", strings.TrimSpace(ToText(`<p title=">"></p>`)))
+	require.Equal(t, "NYT > Top Stories", ToText("NYT &gt; Top Stories"))
 }
 
 // TestRemoveSpecialCharacters covers the entity-decoding table directly (previously only exercised

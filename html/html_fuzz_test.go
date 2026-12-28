@@ -4,6 +4,7 @@ import (
 	stdhtml "html"
 	"strings"
 	"testing"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -11,6 +12,9 @@ import (
 // tags, unterminated tags, nested and doubled brackets, entities, and multi-byte runes near brackets.
 var htmlSeeds = []string{
 	"",
+	"<\x00script>",
+	"<\xffscript>",
+	"5 <\tb",
 	"plain text",
 	"<p>hello</p>",
 	"<a href=\"x\">link</a>",
@@ -20,6 +24,9 @@ var htmlSeeds = []string{
 	"<>",
 	"<<>>",
 	"a < b > c",
+	"<<x>script>",
+	"<a title=\"x>y\">z</a>",
+	"<!-- a > b -->c",
 	"<p>日本語です</p>",
 	"日本<語>です",
 	"<style>body{}</style>",
@@ -30,6 +37,32 @@ var htmlSeeds = []string{
 	strings.Repeat("é", 300),
 }
 
+// hasUnsafeLessThan reports whether a `<` in the value is followed by a character that opens a
+// tag, or by anything but a printable character or whitespace.  It is written apart from
+// RemoveTags' own helpers, so that a mistake in them cannot hide here.
+func hasUnsafeLessThan(value string) bool {
+
+	for index := 0; index+1 < len(value); index++ {
+
+		if value[index] != '<' {
+			continue
+		}
+
+		switch next, size := utf8.DecodeRuneInString(value[index+1:]); {
+		case (next == utf8.RuneError) && (size <= 1):
+			return true
+		case ('a' <= next && next <= 'z') || ('A' <= next && next <= 'Z'):
+			return true
+		case (next == '/') || (next == '!') || (next == '?'):
+			return true
+		case !unicode.IsPrint(next) && !unicode.IsSpace(next):
+			return true
+		}
+	}
+
+	return false
+}
+
 // addHTMLSeeds registers the shared seed corpus on a fuzzer.
 func addHTMLSeeds(f *testing.F) {
 	for _, seed := range htmlSeeds {
@@ -37,9 +70,8 @@ func addHTMLSeeds(f *testing.F) {
 	}
 }
 
-// FuzzRemoveTags asserts that RemoveTags strips every angle bracket, never lengthens its input,
-// and never panics or corrupts UTF-8. It walks byte indices from a rune range loop, so malformed
-// input is the danger zone.
+// FuzzRemoveTags asserts that RemoveTags leaves no `<` before a tag or an unprintable character,
+// is idempotent, never lengthens its input, and never panics or corrupts UTF-8
 func FuzzRemoveTags(f *testing.F) {
 	addHTMLSeeds(f)
 
@@ -47,9 +79,14 @@ func FuzzRemoveTags(f *testing.F) {
 
 		result := RemoveTags(html)
 
-		// No angle brackets may survive — that is the whole job of RemoveTags.
-		if strings.ContainsAny(result, "<>") {
-			t.Fatalf("RemoveTags(%q) = %q still contains an angle bracket", html, result)
+		// No tag may survive, or be formed by joining the text around a removed one
+		if hasUnsafeLessThan(result) {
+			t.Fatalf("RemoveTags(%q) = %q keeps a `<` that a tag or a later step could use", html, result)
+		}
+
+		// A result with no tags has nothing left to remove
+		if again := RemoveTags(result); again != result {
+			t.Fatalf("RemoveTags is not idempotent: %q -> %q -> %q", html, result, again)
 		}
 
 		// Removing tags can only shorten the text, never lengthen it
