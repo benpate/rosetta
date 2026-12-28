@@ -112,13 +112,13 @@ func TestValidateArray_ListOfMapsHeldByValue(t *testing.T) {
 
 func TestValidateArray_UnconvertibleListHeldByValue(t *testing.T) {
 
-	// A []string converts to no rosetta container, so it still fails as before (BUG-298 K5)
-	document := tagsDocument([]string{"a"})
+	// A []bool converts to no rosetta container, so it is the programmer's mistake (BUG-298 K5)
+	document := tagsDocument([]bool{true})
 	_, err := tagsSchema().Normalize(&document)
 
 	require.Error(t, err)
 	require.True(t, derp.IsInternal(err))
-	require.Equal(t, tagsDocument([]string{"a"}), document)
+	require.Equal(t, tagsDocument([]bool{true}), document)
 }
 
 func TestAddressableCopy(t *testing.T) {
@@ -141,8 +141,13 @@ func TestAddressableCopy(t *testing.T) {
 	require.Equal(t, reflect.TypeFor[*mapof.Any]().String(), copyType(mapof.Any{}))
 	require.Equal(t, reflect.TypeFor[*testArrayA]().String(), copyType(testArrayA{"a"}))
 
+	// A plain list of strings, ints, or floats becomes the typed rosetta list
+	require.Equal(t, reflect.TypeFor[*sliceof.String]().String(), copyType([]string{"a"}))
+	require.Equal(t, reflect.TypeFor[*sliceof.Int]().String(), copyType([]int{1}))
+	require.Equal(t, reflect.TypeFor[*sliceof.Float]().String(), copyType([]float64{1}))
+
 	// Anything else is a pointer to a copy of its own type
-	require.Equal(t, reflect.TypeFor[*[]string]().String(), copyType([]string{"a"}))
+	require.Equal(t, reflect.TypeFor[*[]bool]().String(), copyType([]bool{true}))
 	require.Equal(t, reflect.TypeFor[*map[string]string]().String(), copyType(map[string]string{}))
 	structType := reflect.TypeFor[*pointerGetterStruct]()
 	require.Equal(t, structType.String(), copyType(pointerGetterStruct{}))

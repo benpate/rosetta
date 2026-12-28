@@ -73,14 +73,14 @@ func TestArray_Validation_Success(t *testing.T) {
 	require.Equal(t, testArrayA{"one", "two", "three", "valid"}, v)
 }
 
-func TestArray_Validation_Fail1(t *testing.T) {
+func TestArray_Validation_ByValue(t *testing.T) {
 
 	schema := New(Array{
 		Items: String{MaxLength: 10},
 	})
 
-	// This should fail because a testArrayA held by value is not an ArrayGetterSetter (SetIndex
-	// has a pointer receiver)
-	err := Validate(schema, testArrayA{"one", "two", "three", "valid"})
-	require.Error(t, err)
+	// A testArrayA held by value is not an ArrayGetterSetter (SetIndex has a pointer receiver),
+	// so it is validated through a pointer to a copy
+	require.NoError(t, Validate(schema, testArrayA{"one", "two", "three", "valid"}))
+	require.Error(t, Validate(schema, testArrayA{"this value is too long"}))
 }

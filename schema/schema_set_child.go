@@ -32,6 +32,9 @@ var convertibleContainers = []reflect.Type{
 	reflect.TypeFor[mapof.Any](),
 	reflect.TypeFor[sliceof.Any](),
 	reflect.TypeFor[sliceof.Object[mapof.Any]](),
+	reflect.TypeFor[sliceof.String](),
+	reflect.TypeFor[sliceof.Int](),
+	reflect.TypeFor[sliceof.Float](),
 }
 
 // setMapChild sets the value at head.tail within a map, creating or entering the child at head

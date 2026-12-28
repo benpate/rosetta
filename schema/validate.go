@@ -47,13 +47,13 @@ func Validate(schema Schema, value any) error {
 	return nil
 }
 
-// addressableRoot prepares the top-level value for validation: a map held by value is validated
-// through a pointer to a copy, as a nested map is, and anything else is returned unchanged
+// addressableRoot prepares the top-level value for validation: a map or a list held by value is
+// validated through a pointer to a copy, as a nested one is, and anything else is unchanged
 func addressableRoot(element Element, value any) (any, func(any) any) {
 
-	// RULE: Only a map.  A struct held by value stays unwritable, because Emissary's
+	// RULE: Only a map or a list.  A struct held by value stays unwritable, because Emissary's
 	// newStartupStream relies on SetAll refusing a whole model.Content
-	if reflect.ValueOf(value).Kind() != reflect.Map {
+	if kind := reflect.ValueOf(value).Kind(); (kind != reflect.Map) && (kind != reflect.Slice) {
 		return value, func(validated any) any { return validated }
 	}
 

@@ -22,7 +22,7 @@ func validate_Array[T any](element Array, value T) (T, rewriteList, error) {
 	getterSetter, isGetterSetter := any(value).(ArrayGetterSetter)
 
 	if !isGetterSetter {
-		return value, nil, derp.Internal(location, "Value must implement ArrayGetterSetter interface")
+		return value, nil, unreadableListError(location, value)
 	}
 
 	// Validate array length
@@ -73,6 +73,19 @@ func validate_Array[T any](element Array, value T) (T, rewriteList, error) {
 
 	// Return results to caller
 	return value, rewrites, nil
+}
+
+// unreadableListError reports a value that validate_Array cannot read: the sender's mistake when
+// it is not a list at all, and the programmer's when it is a list that no rosetta type can read
+func unreadableListError(location string, value any) error {
+
+	if have := kindOf(reflect.TypeOf(value)); have != kindList {
+		return kindError(location, kindList, have, typeName(value))
+	}
+
+	return derp.Internal(
+		location, "Value must implement ArrayGetterSetter interface", typeName(value),
+	)
 }
 
 // setIndexAs stores a validated item in the list, and returns FALSE when the list refuses it.

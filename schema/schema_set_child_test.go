@@ -186,12 +186,12 @@ func TestStoreListItem(t *testing.T) {
 // rosetta type with its layout
 func TestCopyChild_CannotWrite(t *testing.T) {
 
-	_, err := copyChild([]string{"a"})
+	_, err := copyChild([]bool{true})
 	require.Error(t, err)
 
-	object := mapof.Any{"child": []string{"a"}}
+	object := mapof.Any{"child": []bool{true}}
 	require.Error(t, SetProperty(Object{Wildcard: Any{}}, &object, "child.0", "v"))
-	require.Equal(t, mapof.Any{"child": []string{"a"}}, object)
+	require.Equal(t, mapof.Any{"child": []bool{true}}, object)
 }
 
 // TestNewTypedChild covers a typed parent whose children are pointers, and one whose children
