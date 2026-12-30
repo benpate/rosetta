@@ -184,7 +184,8 @@ func getProperty_Boolean(object any, name string) (any, error) {
 	if getter, ok := object.(PointerGetter); ok {
 		satisfied = true
 		if pointer, ok := getter.GetPointer(name); ok {
-			if value, ok := pointer.(*bool); ok {
+			// RULE: A nil pointer holds no value to read
+			if value, ok := pointer.(*bool); ok && value != nil {
 				return *value, nil
 			}
 		}
@@ -225,7 +226,8 @@ func getProperty_Integer32(object any, name string) (any, error) {
 	if getter, ok := object.(PointerGetter); ok {
 		satisfied = true
 		if pointer, ok := getter.GetPointer(name); ok {
-			if value, ok := pointer.(*int); ok {
+			// RULE: A nil pointer holds no value to read
+			if value, ok := pointer.(*int); ok && value != nil {
 				return *value, nil
 			}
 		}
@@ -266,7 +268,8 @@ func getProperty_Integer64(object any, name string) (any, error) {
 	if getter, ok := object.(PointerGetter); ok {
 		satisfied = true
 		if pointer, ok := getter.GetPointer(name); ok {
-			if value, ok := pointer.(*int64); ok {
+			// RULE: A nil pointer holds no value to read
+			if value, ok := pointer.(*int64); ok && value != nil {
 				return *value, nil
 			}
 		}
@@ -307,7 +310,8 @@ func getProperty_Number(object any, name string) (any, error) {
 	if getter, ok := object.(PointerGetter); ok {
 		satisfied = true
 		if pointer, ok := getter.GetPointer(name); ok {
-			if value, ok := pointer.(*float64); ok {
+			// RULE: A nil pointer holds no value to read
+			if value, ok := pointer.(*float64); ok && value != nil {
 				return *value, nil
 			}
 		}
@@ -348,7 +352,8 @@ func getProperty_String(object any, name string) (any, error) {
 	if getter, ok := object.(PointerGetter); ok {
 		satisfied = true
 		if pointer, ok := getter.GetPointer(name); ok {
-			if value, ok := pointer.(*string); ok {
+			// RULE: A nil pointer holds no value to read
+			if value, ok := pointer.(*string); ok && value != nil {
 				return *value, nil
 			}
 		}

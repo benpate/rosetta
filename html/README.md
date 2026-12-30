@@ -20,7 +20,15 @@ Utilities for manipulating HTML content: `FromText` (plain text → lightly-form
   - A `<` or `>` that opens nothing is kept, so `"NYT > Top Stories"` and `"5 < 6"` pass through unchanged.
   - A kept `<` is always followed by a printable character, whitespace, or the end of the string. A `<` before a tag that was removed, a control character, or an invalid byte is dropped, so that neither removing a tag nor a later step that deletes such characters can join a `<` to what follows it. `<<x>script>` becomes `script>`.
   - `ToText` and `ToSearchText` strip tags through `RemoveTags`, so all three agree about what is markup.
-- **The text-stripping functions are fuzzed against malformed input** (`FuzzFromText`, `FuzzRemoveTags`, `FuzzCollapseWhitespace`, `FuzzHTMLDecoders`). When changing any parsing/stripping path, run the fuzzers — they guard against panics and decode mismatches on garbage HTML.
+- **`RemoveAnchors` returns HTML: the same markup without its `a` tags, opening or closing, matched or not.** It reads one character at a time and makes one pass, because a pattern cannot follow HTML's rule for quotes. It is not a sanitizer. The rules to keep:
+  - A quote opens a value only straight after `name=`. A stray quote, as in `<a " href="x">` or `title=it's`, is an ordinary character. `tagEnd`, which `RemoveTags` uses, is simpler: it reads every `=` as the start of a value.
+  - A tag name is read whole, so `<a<a>` is one oddly named tag and is kept.
+  - A `<` or `</` just before a removed tag is written as `&lt;` or `&lt;/`, so that removing the middle of `<<a>a href=x>` cannot make a new anchor.
+  - From an anchor tag that never ends, every `<` to the end of the string is written as `&lt;`. Otherwise the next `>` in the page around it would complete the tag. A browser shows none of that text when it stands alone, and here it shows as text.
+  - It does not know what surrounds a tag, so an anchor written inside a comment, a script, or another tag's attribute is removed too.
+
+  `anchorCases` in `removeAnchors_test.go` lists every input that broke an earlier version. `FuzzRemoveAnchors` starts from them, and checks the output with bluemonday's parser.
+- **The text-stripping functions are fuzzed against malformed input** (`FuzzFromText`, `FuzzRemoveTags`, `FuzzRemoveAnchors`, `FuzzCollapseWhitespace`, `FuzzHTMLDecoders`). When changing any parsing/stripping path, run the fuzzers — they guard against panics and decode mismatches on garbage HTML.
 
 ## What `Minimal` keeps
 
